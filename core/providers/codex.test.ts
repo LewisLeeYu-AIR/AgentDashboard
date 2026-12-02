@@ -5,9 +5,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync, utimesSync } from 'node:
 import { EventEmitter } from 'node:events';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { PassThrough } from 'node:stream';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   createCodexProvider,
   defaultCodexPaths,
@@ -25,7 +25,23 @@ vi.mock('node:child_process', async (importOriginal) => {
 });
 
 const ROOT = mkdtempSync(join(tmpdir(), 'agentdash-codex-'));
-afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
+
+// 假的 npm 启动器：readViaAppServer 先在 PATH 里解析 codex 入口，找不到就直接跳过 app-server 通道。
+// 未安装 Codex 的机器（如 CI 运行器）上，依赖真实命令的用例会既不 spawn 也不挂管道监听。
+// 这里只在本文件内把假的 codex.cmd / codex.js 前置到 PATH；vitest 按文件隔离进程，不影响其他用例。
+const FAKE_BIN = join(ROOT, 'bin');
+mkdirSync(FAKE_BIN);
+writeFileSync(join(FAKE_BIN, 'codex.cmd'), '@echo off\r\nnode "%dp0%\\codex.js" %*\r\n');
+writeFileSync(join(FAKE_BIN, 'codex.js'), '');
+const REAL_PATH = process.env['PATH'] ?? process.env['Path'] ?? '';
+beforeAll(() => {
+  process.env['PATH'] = `${FAKE_BIN}${delimiter}${REAL_PATH}`;
+});
+
+afterAll(() => {
+  process.env['PATH'] = REAL_PATH;
+  rmSync(ROOT, { recursive: true, force: true });
+});
 
 /** 测试专用构造：app-server 通道固定返回 null，走 rollout 兜底路径（避免真拉起 codex） */
 const createTestProvider = (p: CodexProviderPaths) =>

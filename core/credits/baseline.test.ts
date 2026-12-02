@@ -10,9 +10,14 @@ import { periodWindow } from './period.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'agentdash-baseline-'));
 const at = (iso: string) => Date.parse(iso);
+// periodWindow 按本地日历取边界：用例用本地时间字段构造时刻，
+// 不依赖运行机器的时区（CI 运行器为 UTC，写死 +08:00 时刻会落到上个月）。
+const local = (year: number, month: number, day: number, hour = 0, minute = 0, second = 0) =>
+  new Date(year, month, day, hour, minute, second).getTime();
+const NOON_NOV_10 = local(2026, 10, 10, 12);
 
 describe('周期窗口', () => {
-  const now = at('2026-11-10T12:00:00+08:00');
+  const now = NOON_NOV_10;
 
   it('日/周/月按本地日历边界，周从周一开始', () => {
     const day = periodWindow('day', now);
@@ -42,8 +47,8 @@ describe('周期窗口', () => {
 });
 
 describe('基线滚动', () => {
-  const window = periodWindow('month', at('2026-11-10T12:00:00+08:00'));
-  const now = at('2026-11-10T12:00:00+08:00');
+  const window = periodWindow('month', NOON_NOV_10);
+  const now = NOON_NOV_10;
 
   it('首次使用建立 install 基线', () => {
     const b = rollBaseline(null, 1242.88, window, now)!;
@@ -59,8 +64,9 @@ describe('基线滚动', () => {
 
   it('周期起点变化就重建基线；亚秒抖动不算换轮', () => {
     const first = rollBaseline(null, 1000, window, now)!;
-    const nextWindow = periodWindow('month', at('2026-12-01T00:00:01+08:00'));
-    expect(rollBaseline(first, 1200, nextWindow, at('2026-12-01T00:00:01+08:00')))
+    const nextAt = local(2026, 11, 1, 0, 0, 1);
+    const nextWindow = periodWindow('month', nextAt);
+    expect(rollBaseline(first, 1200, nextWindow, nextAt))
       .toMatchObject({ kind: 'cycle', value: 1200, windowFrom: nextWindow.from });
 
     // 同一窗口、起点只差 400ms（机器时钟抖动）：保持基线，不清零
