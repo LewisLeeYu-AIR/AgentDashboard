@@ -1,0 +1,146 @@
+/* ==================================================================
+ * 浅色主题 token（`<html data-theme="light">` 时生效）
+ *
+ * 由 public/boot.js 在首屏绘制前写入 data-theme：
+ * - 无本地选择 → 跟随 prefers-color-scheme
+ * - 工具栏切换后 → 写入 localStorage，后续以手动选择为准
+ *
+ * 与 tokens.css 同名全覆盖：页面改冰蓝渐变、盘面改陶瓷白、指针仍为红色、
+ * 镀铬环改亮银（金属仅限圆形仪表外圈）。
+ * ================================================================== */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* 页面与面板 */
+  --bg-void: #DCEBFF;
+  --page-grad-from: #F3F8FF;
+  --page-grad-to: #DCEBFF;
+  --bg-panel: #F8FBFF;
+  --bg-elevated: #FFFFFF;
+  --bg-inset: #DCE8F2;
+  --card-dark: #EEF5FD;
+  /* 表盘面：陶瓷白 + 冷灰边缘 */
+  --dial-face-1: #FFFFFF;
+  --dial-face-2: #F2F7FC;
+  --dial-face-edge: #B9CBDD;
+  /* 刻度与数字：深蓝 / 黑 */
+  --tick-major: #0B1D3A;
+  --tick-minor: #6584A6;
+  --numeral: #0B1D3A;
+  /* 镜面镀铬环（亮银） */
+  --chrome-hi: #FFFFFF;
+  --chrome-mid: #E5EAF0;
+  --chrome-lo: #8FA5BC;
+  --bezel-hi: #FFFFFF;
+  --bezel-mid: #E5EAF0;
+  --bezel-lo: #8FA9C1;
+  --bezel-dark: #3E5470;
+  --bezel-outer-hi: rgba(255, 255, 255, 0.95);
+  --bezel-inner-shadow: rgba(40, 60, 85, 0.65);
+  --bezel-specular: rgba(255, 255, 255, 0.95);
+  --bezel-light: rgba(255, 255, 255, 0.75);
+  --bezel-shade: rgba(30, 50, 75, 0.4);
+  --bezel-thickness: 8%;
+  --bezel-drop-shadow: rgba(40, 70, 110, 0.3);
+  --bezel-halo: rgba(60, 110, 170, 0.12);
+  /* 指针：双主题统一红色实体 */
+  --needle-red: #FF2738;
+  --needle-red-hi: #FF9AA2;
+  --needle-red-lo: #A8101F;
+  --needle-shadow: rgba(60, 20, 25, 0.3);
+  --needle: #FF2738;
+  --needle-tip: #FF9AA2;
+  /* 状态 */
+  --danger: #FF2738;
+  --warn: #FF9D00;
+  --ok: #00C76A;
+  --silver: #E5EAF0;
+  --lamp-off: #C9DCED;
+  /* LCD：蓝灰玻璃 + 亮色数码 */
+  --lcd-bg: #6E93BC;
+  --lcd-fg: #EAF6FF;
+  --lcd-glow: rgba(255, 255, 255, 0.35);
+  --lcd-status: #D9700A;
+  /* 文本 */
+  --text-primary: #0B1D3A;
+  --text-secondary: #475F7B;
+  --text-tertiary: #566D83;
+  /* 身份强调色 */
+  --accent-cyan: #00A8FF;
+  --accent-amber: #FF9D00;
+  --accent-blue: #168DFF;
+  --accent-violet: #704AC2;
+  --accent-mint: #087D63;
+  --accent: #168DFF;
+  --neon: #00A8FF;
+
+  /* 语义变量 */
+  --arc-normal: #168DFF;
+  --arc-warning: #FF9D00;
+  --arc-danger: #FF2738;
+  --arc-track: #D7E8F3;
+  --arc-segment: rgba(255, 255, 255, 0.8);
+  --arc-glow: rgba(22, 141, 255, 0.28);
+
+  --border-default: #C9E0FA;
+  --border-strong: #A6C8EA;
+  --border-code: #D3E6F7;
+  --hover-bg: #EAF4FF;
+
+  --line-soft: rgba(22, 141, 255, 0.1);
+  --line-mid: rgba(22, 141, 255, 0.18);
+  --line-strong: rgba(22, 141, 255, 0.3);
+  --line-bright: rgba(22, 141, 255, 0.5);
+
+  --inset-hi: rgba(255, 255, 255, 0.8);
+  --selftest-bg: rgba(22, 141, 255, 0.08);
+  --shadow-pod: 0 14px 30px rgba(26, 68, 102, 0.14);
+  --glass-sheen: rgba(255, 255, 255, 0.8);
+
+  --card-radius: 22px;
+  --card-stroke: #C9E0FA;
+  --card-inner-glow: rgba(22, 141, 255, 0.05);
+  --card-shadow: 0 14px 30px rgba(26, 68, 102, 0.14);
+  --card-top-hi: rgba(255, 255, 255, 0.9);
+
+  --btn-bg: #F0F7FF;
+  --btn-stroke: #A6C8EA;
+  --btn-shadow: 0 3px 8px rgba(26, 68, 102, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --btn-hover-glow: rgba(22, 141, 255, 0.25);
+
+  --lcd-border: #5A82AE;
+  --lcd-divider: rgba(255, 255, 255, 0.4);
+  --lcd-label: #EAF6FF;
+  --lcd-inset: rgba(20, 50, 90, 0.25);
+
+  --dial-track: #DCEAF4;
+  --dial-inner-ring: #C3D8E6;
+  --hub-1: #FFFFFF;
+  --hub-2: #E5EAF0;
+  --hub-3: #A3BDCF;
+  --hub-4: #6F8FA5;
+  --hub-pin: #F4FAFE;
+
+  --pod-grad-from: #FFFFFF;
+  --pod-grad-to: #F4F9FF;
+  --dashboard-glow: rgba(176, 214, 240, 0.55);
+  --grid-line: rgba(22, 141, 255, 0.05);
+  --usage-bg: rgba(238, 246, 252, 0.9);
+  --usage-line: #168DFF;
+  --usage-hi: #7CC2FF;
+  --usage-track: rgba(22, 141, 255, 0.09);
+
+
+  --tint-ok-bg: rgba(0, 199, 106, 0.1);
+  --tint-ok-border: rgba(0, 199, 106, 0.42);
+  --tint-warn-bg: rgba(255, 157, 0, 0.12);
+  --tint-warn-border: rgba(255, 157, 0, 0.45);
+  --tint-danger-bg: rgba(255, 39, 56, 0.08);
+  --tint-danger-border: rgba(255, 39, 56, 0.42);
+  --tint-muted-bg: rgba(101, 132, 166, 0.08);
+  --tint-muted-border: rgba(101, 132, 166, 0.3);
+
+  /* 3D 图标材质与深色一致，仅投影变浅 */
+  --icon-shadow: rgba(40, 70, 110, 0.28);
+}

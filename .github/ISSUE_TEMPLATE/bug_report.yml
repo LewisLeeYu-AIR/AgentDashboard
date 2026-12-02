@@ -1,0 +1,39 @@
+name: Bug 报告
+description: 报告功能缺陷、异常报错或页面显示问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先脱敏所有截图和日志，切勿粘贴 Cookie、API Key、Bearer Token 或包含个人隐私的路径。
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述
+      description: 清晰简短地描述发生了什么，以及你期望看到的结果。
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 启动方式（npm start / npm run serve）
+        2. 打开页面或执行的操作
+        3. 观察到的错误表现
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 运行环境
+      description: 操作系统、Node.js 版本（node -v）、涉及的 AI 工具名称与版本
+      placeholder: Windows 11 / Node v22.15.0 / Codex CLI 0.x
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志或截图（可选）
+      description: 如有控制台或终端报错请粘贴（请确认无任何凭据信息）。

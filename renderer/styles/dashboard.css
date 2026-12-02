@@ -1,0 +1,1390 @@
+/* ==================================================================
+ * AgentDashboard 主样式（v2.0 · 参考图版）
+ *
+ * 视觉基准：用户提供的浅色 / 深色两张设计参考图。
+ * 所有颜色一律来自 tokens.css 的语义变量，组件层不出现硬编码色值。
+ * ================================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--bg-void);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+select {
+  font: inherit;
+}
+
+button,
+select,
+article {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+article:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--tick-major);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- */
+/* 页面骨架                                                          */
+/* ---------------------------------------------------------------- */
+
+.dashboard {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at 50% 18%, var(--dashboard-glow) 0%, transparent 60%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(180deg, var(--page-grad-from), var(--page-grad-to));
+  background-size: auto, 64px 64px, 64px 64px, auto;
+  background-attachment: fixed;
+}
+
+/* ---------------------------------------------------------------- */
+/* 页头：品牌区 + 工具栏                                             */
+/* ---------------------------------------------------------------- */
+
+.dashboard-header {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 22px 32px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+/* 品牌区：三层同心弧 + 红点的裸 logo，紧跟 AGENTDASHBOARD 字标与副标。
+   文字用主题变量，深色/浅色自动成套；logo 蓝弧+红点在两种底色上均清晰。 */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.brand__mark {
+  display: block;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  object-fit: contain;
+}
+
+.brand__text {
+  min-width: 0;
+}
+
+.brand__wordmark {
+  margin: 0 0 4px;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--type-page);
+  font-weight: var(--weight-heading);
+  letter-spacing: .015em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+/* 副标基础规则也用于离线页（eyebrow 在标题上方）；仅主站 brand 内重置方向 */
+.brand__eyebrow {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--text-secondary);
+  font-family: var(--font-num);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 2.6px;
+}
+
+.brand__text .brand__eyebrow {
+  margin-bottom: 0;
+}
+
+.dashboard-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px;
+  color: var(--text-secondary);
+  font-family: var(--font-num);
+  font-size: var(--type-caption);
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.source-badge > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 7px var(--ok);
+}
+
+.refresh-button {
+  height: 34px;
+  min-width: 78px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid var(--btn-stroke);
+  border-radius: 8px;
+  background: var(--btn-bg);
+  box-shadow: var(--btn-shadow);
+  color: var(--text-primary);
+  font-size: var(--type-caption);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-mech), background-color 160ms var(--ease-mech),
+              box-shadow 160ms var(--ease-mech), transform 160ms var(--ease-mech);
+}
+
+.refresh-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--hover-bg);
+  box-shadow: var(--btn-shadow), 0 0 14px -2px var(--btn-hover-glow);
+}
+
+:root[data-theme="light"] .refresh-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.refresh-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.refresh-button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--tick-major);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------------------------------------------------------------- */
+/* 主区：三个 agent pod                                              */
+/* ---------------------------------------------------------------- */
+
+.dashboard-main {
+  flex: 1 0 auto;
+  width: 100%;
+  display: grid;
+  align-content: center;
+  align-items: start;
+  /* 与顶部状态栏之间保留固定且合理的最小间距（28px），
+     避免 align-content:center 在矮屏上把间距压到几乎为 0；
+     高屏时居中分配的多余空间只会让间距更宽松。 */
+  padding: 28px 32px 30px;
+}
+
+.pod-grid {
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.dashboard-overview {
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 16px;
+  color: var(--text-primary);
+}
+.dashboard-overview__eyebrow { font-size: 13px; font-weight: 600; }
+.dashboard-overview p { margin: 5px 0 0; font-size: 12px; color: var(--text-secondary); }
+.dashboard-overview__counts { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); }
+.dashboard-overview__counts > span { display: inline-flex; align-items: center; gap: 5px; }
+.dashboard-overview__counts strong { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.overview-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-mint, #22a980); }
+@media (max-width: 600px) {
+  .dashboard-overview { align-items: start; flex-direction: column; }
+}
+
+.agent-pod {
+  --pod-accent: var(--brand-claude);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 476px;
+  justify-self: center;
+  overflow: hidden;
+  border: 1px solid var(--card-stroke);
+  border-radius: var(--card-radius);
+  background:
+    linear-gradient(180deg, var(--card-top-hi), transparent 18%),
+    linear-gradient(160deg, var(--pod-grad-from), var(--pod-grad-to) 55%);
+  box-shadow: var(--card-shadow), inset 0 0 34px var(--card-inner-glow);
+  transition: border-color 280ms var(--ease-mech), background-color 280ms var(--ease-mech),
+              box-shadow 280ms var(--ease-mech);
+}
+
+.agent-pod--accent-claude { --pod-accent: var(--brand-claude); }
+.agent-pod--accent-codex { --pod-accent: var(--brand-codex); }
+.agent-pod--accent-antigravity { --pod-accent: #4285f4; }
+.agent-pod--accent-zcode { --pod-accent: var(--brand-zcode); }
+.agent-pod--accent-workbuddy { --pod-accent: var(--brand-workbuddy); }
+.agent-pod--accent-deepseek { --pod-accent: var(--brand-deepseek); }
+.agent-pod--accent-hermes { --pod-accent: var(--brand-hermes); }
+
+/* 顶部身份强调条：仅装饰，不承载语义；随圆角内收 */
+.agent-pod::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 22px;
+  right: 22px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--pod-accent);
+  box-shadow: 0 0 12px var(--pod-accent);
+  pointer-events: none;
+}
+
+.agent-pod:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--card-shadow), inset 0 0 34px var(--card-inner-glow),
+              0 0 22px -10px var(--btn-hover-glow);
+}
+
+/* 陈旧/过期不夺走身份强调色——状态由胶囊与 LCD/趋势区表达 */
+.agent-pod--stale,
+.agent-pod--expired {
+  opacity: 0.94;
+}
+
+.agent-pod.is-self-testing::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  pointer-events: none;
+  background: var(--selftest-bg);
+  animation: pod-backlight 150ms linear both;
+}
+
+/* --- pod 头部 --- */
+
+.agent-pod__header {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.agent-pod__header h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--type-section);
+  font-weight: var(--weight-heading);
+  letter-spacing: 0;
+}
+
+.agent-pod__identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.agent-pod__names { display: grid; min-width: 0; gap: 3px; }
+.agent-pod__name {
+  font-size: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-pod__provider {
+  color: var(--text-secondary);
+  font: var(--type-caption)/1.4 var(--font-ui);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.agent-pod__identity .agent-icon-fallback { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; border: 1px solid var(--line-soft); color: var(--text-primary); background: var(--usage-bg); font-size: 12px; letter-spacing: 0; }
+
+.agent-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+.agent-icon--codex {
+  color: var(--text-primary);
+}
+
+.agent-icon--zcode {
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+/* 积分型 Agent 的品牌徽：与 zcode 位图同尺寸、同质感 */
+.agent-icon--workbuddy {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--pod-accent) 32%, transparent));
+}
+
+/* DeepSeek Harness：官方鲸鱼为品牌蓝，明暗主题都可见，只补一点玻璃铭牌的柔光 */
+.agent-icon--deepseek {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, #4D6BFE 34%, transparent));
+}
+
+/* Hermes：官方 Nous Girl 为纯黑线稿；暗色主题（默认）反相成浅色，浅色主题保留原色 */
+.agent-icon--hermes {
+  filter: invert(1) drop-shadow(0 0 4px rgba(255, 255, 255, 0.22));
+}
+:root[data-theme="light"] .agent-icon--hermes {
+  filter: none;
+}
+
+.agent-icon-fallback {
+  color: var(--text-primary);
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.health-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-family: var(--font-num);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.health-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lamp-off);
+}
+
+.health-badge--ok .health-badge__dot {
+  background: var(--ok);
+  box-shadow: 0 0 7px var(--ok);
+}
+
+.health-badge--auth-required,
+.health-badge--unreachable {
+  color: var(--danger);
+}
+
+.health-badge--auth-required .health-badge__dot,
+.health-badge--unreachable .health-badge__dot {
+  background: var(--danger);
+  box-shadow: 0 0 7px var(--danger);
+}
+
+/* --- 状态胶囊 --- */
+
+.agent-pod__status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 11px 16px 4px;
+}
+
+/* 填充式状态胶囊（参考图）：绿色 / 琥珀 / 红色实心，陈旧为蓝灰底 */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 25px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+.status-pill svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.status-pill__en {
+  font-family: var(--font-num);
+  font-weight: 700;
+}
+
+.status-pill__divider {
+  opacity: 0.45;
+}
+
+.status-pill--ok {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: #FFFFFF;
+}
+
+.status-pill--warn {
+  border-color: var(--warn);
+  background: var(--warn);
+  color: #FFFFFF;
+}
+
+.status-pill--danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #FFFFFF;
+}
+
+.status-pill--muted {
+  border-color: var(--tint-muted-border);
+  background: var(--tint-muted-bg);
+  color: var(--text-primary);
+}
+
+.agent-pod__cluster {
+  display: grid;
+  grid-template-columns: minmax(0, 78%);
+  justify-content: center;
+  justify-items: center;
+  padding: 10px 14px 12px;
+}
+
+/* ---------------------------------------------------------------- */
+/* 表盘：镜面镀铬外圈 + 深蓝黑 / 陶瓷白盘面 + 红色实体指针            */
+/* 金属仅作用于 .dial-shell 的圆环；卡片与页面保持轻量扁平            */
+/* ---------------------------------------------------------------- */
+
+.dial-shell {
+  position: relative;
+  width: 100%;
+  max-width: 336px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  filter: drop-shadow(0 10px 14px var(--bezel-drop-shadow))
+          drop-shadow(0 0 6px var(--bezel-halo));
+  transition: opacity 200ms;
+}
+
+.dial-shell--stale,
+.dial-shell--expired {
+  opacity: 0.78;
+}
+
+/* 镜面不锈钢细环：多段 conic 反射 + 内侧暗槽 + 外侧亮银唇 */
+.dial-shell::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 2%;
+  border-radius: 50%;
+  background:
+    /* 全局光照方向：左上亮、右下暗，压在 conic 反射之上 */
+    linear-gradient(135deg,
+      var(--bezel-light) 0%, transparent 34%,
+      transparent 64%, var(--bezel-shade) 100%),
+    /* 内侧深色倒角 */
+    radial-gradient(circle closest-side,
+      transparent calc(100% - var(--bezel-thickness) - 1.4%),
+      var(--bezel-inner-shadow) calc(100% - var(--bezel-thickness) + 0.4%),
+      transparent calc(100% - var(--bezel-thickness) + 2%)),
+    /* 内侧亮银细环 + 外侧暗带 + 外亮唇 */
+    radial-gradient(circle closest-side,
+      transparent calc(100% - var(--bezel-thickness) + 2.6%),
+      var(--bezel-outer-hi) calc(100% - var(--bezel-thickness) + 3.2%),
+      transparent calc(100% - var(--bezel-thickness) + 4.2%),
+      transparent 97.4%,
+      var(--bezel-shade) 98.7%,
+      var(--bezel-outer-hi) 99.5%,
+      transparent 100%),
+    conic-gradient(from 212deg,
+      var(--bezel-hi) 0deg,
+      var(--bezel-mid) 44deg,
+      var(--bezel-lo) 88deg,
+      var(--bezel-dark) 138deg,
+      var(--bezel-lo) 178deg,
+      var(--bezel-mid) 224deg,
+      var(--bezel-hi) 268deg,
+      var(--bezel-mid) 306deg,
+      var(--bezel-dark) 340deg,
+      var(--bezel-hi) 360deg);
+  -webkit-mask: radial-gradient(circle closest-side,
+      transparent calc(100% - var(--bezel-thickness)),
+      #000 calc(100% - var(--bezel-thickness) + 0.8%));
+          mask: radial-gradient(circle closest-side,
+      transparent calc(100% - var(--bezel-thickness)),
+      #000 calc(100% - var(--bezel-thickness) + 0.8%));
+  pointer-events: none;
+}
+
+/* 镜面扫光：左上热点 + 斜向高光，掩码只留圆环，不洗到盘面 */
+.dial-shell::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 2%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 26% 18%, var(--bezel-specular) 0%, transparent 38%),
+    linear-gradient(135deg, var(--bezel-specular) 0%, transparent 26%);
+  -webkit-mask: radial-gradient(circle closest-side,
+      transparent calc(100% - var(--bezel-thickness)),
+      #000 calc(100% - var(--bezel-thickness) + 0.8%));
+          mask: radial-gradient(circle closest-side,
+      transparent calc(100% - var(--bezel-thickness)),
+      #000 calc(100% - var(--bezel-thickness) + 0.8%));
+  mix-blend-mode: screen;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.dial {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dial__track,
+.dial__quota {
+  fill: none;
+  stroke-linecap: butt;
+}
+
+.dial__track {
+  stroke: var(--arc-track);
+  opacity: 0.85;
+}
+
+/* 蓝色进度弧：dashoffset 与 stroke 的过渡由组件内联给出（与指针同步），CSS 不再声明 */
+
+.dial__quota--normal {
+  stroke: var(--arc-normal);
+}
+
+.dial__quota--warning {
+  stroke: var(--arc-warning);
+}
+
+.dial__quota--danger {
+  stroke: var(--arc-danger);
+}
+
+.dial__segments line {
+  stroke: var(--arc-segment);
+  stroke-width: 1.6;
+}
+
+.dial__tick {
+  stroke-linecap: butt;
+}
+
+.dial__tick--major {
+  stroke: var(--tick-major);
+  stroke-width: 2.1;
+}
+
+.dial__tick--minor {
+  stroke: var(--tick-minor);
+  stroke-width: 1;
+  opacity: 0.8;
+}
+
+.dial__tick--alert.dial__tick--major {
+  stroke: var(--arc-danger);
+}
+
+.dial__tick--alert.dial__tick--minor {
+  stroke: var(--arc-danger);
+  opacity: 0.65;
+}
+
+.dial__numerals {
+  fill: var(--numeral);
+  font-family: var(--font-num);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 红色楔形实体指针：横向渐变高光 + 暗红侧影 + 悬浮投影 */
+.dial__needle {
+  transform-box: view-box;
+  transform-origin: 130px 130px;
+  transition-property: transform;
+}
+
+.dial__needle.is-dimmed {
+  opacity: 0.35;
+}
+
+.dial__needle-shadow {
+  fill: var(--needle-shadow);
+  opacity: 0.55;
+}
+
+.dial__needle-body {
+  stroke: var(--needle-red-lo);
+  stroke-width: 0.3;
+}
+
+.dial__needle-top {
+  stroke: var(--needle-red-hi);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.dial__needle-bottom {
+  stroke: var(--needle-red-lo);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.dial__hub-shadow {
+  fill: var(--bg-inset);
+  opacity: 0.55;
+}
+
+/* 银色金属轴承环 */
+.dial__hub-bearing {
+  fill: none;
+  stroke-width: 1.6;
+  opacity: 0.95;
+}
+
+.dial__hub-glint {
+  fill: var(--hub-1);
+  opacity: 0.9;
+}
+
+.dial__fog {
+  fill: var(--bg-inset);
+  opacity: 0.62;
+}
+
+.dial__value {
+  fill: var(--text-primary);
+  font-family: var(--font-num);
+  font-size: 36px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+  animation: value-change 120ms ease-out;
+}
+
+.dial__value--warning {
+  fill: var(--arc-warning);
+}
+
+.dial__value--danger {
+  fill: var(--arc-danger);
+}
+
+.dial__value--message {
+  fill: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* 余额型（相对阈值）读数更短，用小一号字避免与 0 / REF 刻度数字打架 */
+.dial--balance .dial__value:not(.dial__value--message) {
+  font-size: 28px;
+}
+
+.dial__value--credits {
+  font-size: 24px;
+}
+
+.dial__unit {
+  fill: inherit;
+  font-size: var(--reading-unit-scale);
+  font-weight: 500;
+}
+
+.dial__label {
+  fill: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.dial__state {
+  font-family: var(--font-ui);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.dial__state--danger {
+  fill: var(--danger);
+}
+
+.dial__state--warning {
+  fill: var(--warn);
+}
+
+.dial__glass,
+.dial__glass-edge {
+  fill: none;
+  stroke: var(--glass-sheen);
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.dial__glass {
+  stroke-width: 9;
+  opacity: 0.5;
+}
+
+.dial__glass-edge {
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+/* ---------------------------------------------------------------- */
+/* LCD 七段屏                                                         */
+/* ---------------------------------------------------------------- */
+
+/* 嵌入式数字屏：基础几何与分字体；材质与读数配色由最后加载的 glass.css 覆盖（见规范 v4.3） */
+.lcd {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 16px 0;
+  padding: 0 12px;
+  border: 1px solid var(--lcd-border);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, var(--card-top-hi), transparent 42%),
+    var(--lcd-bg);
+  box-shadow: inset 0 2px 9px var(--lcd-inset), 0 1px 0 var(--card-top-hi);
+  color: var(--lcd-fg);
+  text-shadow: 0 0 8px var(--lcd-glow);
+  transition: opacity 200ms, background-color 280ms var(--ease-mech),
+              border-color 280ms var(--ease-mech);
+}
+
+.reset-panel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 2px 0;
+  color: var(--lcd-label);
+  font-size: 12px;
+}
+
+.reset-panel strong { color: var(--lcd-fg); font-variant-numeric: tabular-nums; }
+.reset-panel small { display: block; font-size: 10px; }
+
+.lcd--stale {
+  opacity: 0.82;
+}
+
+.lcd__marker {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 0 0 auto;
+  opacity: 0.5;
+}
+
+.lcd__marker i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.lcd__segment {
+  flex: 1 1 0;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.lcd__segment--left {
+  justify-content: flex-start;
+}
+
+.lcd__segment--right {
+  justify-content: flex-end;
+}
+
+.lcd__digits {
+  font-family: var(--font-lcd);
+  font-size: 21px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+}
+
+.lcd__unit {
+  font-family: var(--font-ui);
+  font-size: var(--type-caption);
+  opacity: 1;
+}
+
+.lcd__label {
+  color: var(--lcd-label);
+  font-family: var(--font-ui);
+  font-size: var(--type-caption);
+}
+
+.lcd__divider {
+  width: 1px;
+  height: 20px;
+  flex: 0 0 1px;
+  background: var(--lcd-divider);
+}
+
+.lcd--status {
+  justify-content: center;
+  background: var(--card-dark);
+  color: var(--lcd-status);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+/* ---------------------------------------------------------------- */
+/* 一周用量条形图：按自然日汇总真实历史读数                            */
+/* ---------------------------------------------------------------- */
+
+.usage-panel {
+  --chart-bar: var(--usage-line);
+  --chart-hi: var(--usage-hi);
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 280px;
+  margin: 12px 16px 0;
+  padding: 10px 12px 11px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--usage-bg);
+}
+
+.tool-usage__readings { margin: 15px 0 12px; display: grid; gap: 0; }
+.tool-usage__readings > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.tool-usage__readings dt { color: var(--text-secondary); font-size: 12px; }
+.tool-usage__readings dd { margin: 0; font-size: 17px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.tool-usage__note { margin: 0 0 8px; font-size: 12px; line-height: 1.6; color: var(--text-primary); }
+.tool-usage__coverage { margin: 0 0 15px; font-size: 11px; line-height: 1.6; color: var(--text-secondary); }
+.tool-usage__updated { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 10px; font-size: 10px; color: var(--text-secondary); border-top: 1px solid var(--line-soft); }
+
+.usage-panel--warning {
+  --chart-bar: var(--arc-warning);
+  --chart-hi: var(--icon-amber-hi);
+}
+
+.usage-panel--danger {
+  --chart-bar: var(--arc-danger);
+  --chart-hi: var(--needle-red-hi);
+}
+
+.usage-panel__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.usage-panel__title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.usage-panel__title-zh {
+  color: var(--text-primary);
+  font-size: var(--type-body);
+  font-weight: var(--weight-heading);
+}
+
+.usage-panel__title-en {
+  font-family: var(--font-num);
+  font-size: 9px;
+  letter-spacing: 0.4px;
+  opacity: 0.85;
+}
+
+.usage-panel__meta {
+  color: var(--text-secondary);
+  font-family: var(--font-num);
+  font-size: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 计量主体标签含账户 ID / 会话 ID 片段，等宽字体逐字辨认（0/O、1/l 不混） */
+.token-panel__scope,
+.token-panel__scope-label {
+  font-family: var(--font-mono);
+  font-size: var(--type-caption);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.token-panel__total {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .35em;
+  font-size: var(--type-body);
+}
+.token-panel__total strong { font-size: 1.3em; font-weight: 600; }
+.reading-unit { font-size: var(--reading-unit-scale); font-weight: 500; }
+.token-panel__details, .token-panel__notice { font-size: var(--type-caption); overflow-wrap: anywhere; }
+
+.usage-panel__plot {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.usage-panel__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.usage-panel__value {
+  height: auto;
+  color: var(--text-primary);
+  font-family: var(--font-num);
+  font-size: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.usage-panel__track {
+  position: relative;
+  width: 100%;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--usage-track);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.usage-panel__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, var(--chart-hi), var(--chart-bar));
+  box-shadow: 0 0 9px -2px var(--chart-bar);
+  transition: height 320ms var(--ease-mech);
+}
+
+.usage-panel__day {
+  color: var(--text-secondary);
+  font-size: var(--type-caption);
+  white-space: nowrap;
+}
+
+.usage-panel__col--today .usage-panel__day {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.usage-panel__footnote {
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: var(--type-caption);
+  text-align: center;
+}
+
+/* cc（一周用量）面板与其他 agent 的 Token 面板共用同一图区基线：
+   TokenPanel 在图区上方有「计量主体 + 已报告」两行；UsagePanel 的日期窗口 +
+   合计两行与之等高（28px / 6px·0 / 28px / 3px·0），让三张卡片的柱体落在同一水平线。 */
+.usage-panel__window {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 28px;
+  margin: 6px 0;
+  padding: 0 8px;
+  border: 1px solid var(--border-default);
+  border-radius: 5px;
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+  font-family: var(--font-num);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.usage-panel:not(.token-panel) .usage-panel__footnote {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.usage-panel__empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  text-align: center;
+}
+
+.usage-panel--sync {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.usage-panel__sync-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.usage-panel__sync-zh {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.usage-panel__sync-en {
+  color: var(--text-tertiary);
+  font-family: var(--font-num);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.usage-panel__sync-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  min-width: 0;
+}
+
+.usage-panel__sync-right time {
+  color: var(--numeral);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.usage-panel__hint {
+  color: var(--text-secondary);
+  font-size: 9px;
+  text-align: right;
+}
+
+/* ---------------------------------------------------------------- */
+/* 指示灯                                                            */
+/* ---------------------------------------------------------------- */
+
+.annunciator {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+}
+
+.lamp {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--lamp-off);
+  transition: background-color 200ms, border-color 200ms, opacity 200ms;
+}
+
+.lamp--warn.is-on {
+  border-color: var(--warn);
+  background: var(--warn);
+  box-shadow: 0 0 8px var(--warn);
+}
+
+.lamp--danger.is-on {
+  border-color: var(--danger);
+  background: var(--danger);
+  box-shadow: 0 0 8px var(--danger);
+}
+
+.lamp--warn.is-outline {
+  background: transparent;
+  box-shadow: none;
+}
+
+.lamp__self-test {
+  position: absolute;
+  z-index: 2;
+  inset: -1px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok);
+  animation: self-test-lamp 60ms linear both;
+}
+
+.lamp:focus-visible {
+  outline: 2px solid var(--tick-major);
+  outline-offset: 2px;
+}
+
+.lamp__tooltip {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  width: max-content;
+  max-width: 190px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-pod);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 3px);
+  transition: opacity 120ms, transform 120ms, visibility 120ms;
+}
+
+.lamp:hover .lamp__tooltip,
+.lamp:focus-visible .lamp__tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* ---------------------------------------------------------------- */
+/* 通用动画与工具类                                                   */
+/* ---------------------------------------------------------------- */
+
+.is-spinning {
+  animation: spin 700ms linear infinite;
+}
+
+.is-pulsing {
+  animation: danger-pulse 2s ease-in-out infinite;
+}
+
+.lamp.is-expiring {
+  animation: expiry-pulse 1.5s ease-in-out infinite;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lcd__digits {
+  animation: value-change 120ms ease-out;
+}
+
+@keyframes value-change {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes danger-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.48; }
+}
+
+@keyframes expiry-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@keyframes pod-backlight {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes self-test-lamp {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ---------------------------------------------------------------- */
+/* 响应式                                                            */
+/* ---------------------------------------------------------------- */
+
+@media (max-width: 1279px) {
+  .pod-grid {
+    max-width: 992px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+@media (max-width: 959px) {
+  .pod-grid {
+    max-width: 476px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard-header {
+    padding: 18px 16px 12px;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .brand__eyebrow,
+  .source-badge {
+    display: none;
+  }
+
+  .brand__wordmark {
+    font-size: 18px;
+    letter-spacing: 1px;
+  }
+
+  .brand__mark {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+
+  .dashboard-toolbar {
+    gap: 7px;
+  }
+
+  .dashboard-main {
+    padding: 22px 16px 24px;
+  }
+}
+
+@media (max-width: 430px) {
+  .refresh-button {
+    min-width: 34px;
+    padding: 0 9px;
+  }
+
+  .refresh-button span {
+    display: none;
+  }
+
+  .lcd {
+    padding: 0 9px;
+    gap: 5px;
+  }
+
+  .lcd__digits {
+    font-size: 17px;
+  }
+
+  /* 数字降级：只保留 0 / 50 / 100 三个刻度数字，避免窄屏拥挤 */
+  .dial--arc .dial__numerals text:not([data-compact]) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition-duration: 0ms !important;
+  }
+
+  .lamp__self-test,
+  .agent-pod.is-self-testing::after {
+    display: none;
+  }
+}

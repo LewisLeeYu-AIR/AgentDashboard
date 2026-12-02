@@ -1,0 +1,48 @@
+# 依赖与缓存
+node_modules/
+node-compile-cache/
+__pycache__/
+scripts/__pycache__/
+
+# 构建产物
+dist/
+out/
+# 用 build/* 而非 build/：忽略内容但保留目录可被遍历，
+# 否则 !build/verification/ 无法重新进入被忽略的目录。
+build/*
+# 验证脚本是代码，需随仓库走（glass.css 动画回归测试入口）；产物 / 截图 / 数据仍忽略
+!build/verification/
+build/verification/*
+!build/verification/fixture.mjs
+!build/verification/glass_animation_qa.py
+*.tsbuildinfo
+
+# 录屏与临时媒体
+*.mp4
+
+# 环境与凭据
+.env
+.env.*
+!.env.example
+
+# 日志
+*.log
+npm-debug.log*
+
+# 系统文件
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 编辑器
+.vscode/
+.idea/
+
+# AI / 工具本地状态
+.workbuddy/
+.v2c/
+.video_agent/
+.mimosa/
+.qoder/
+.claude/
+

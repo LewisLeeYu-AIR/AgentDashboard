@@ -1,0 +1,9 @@
+{
+  "mode": "token-limit",
+  "quota": {
+    "unit": "token",
+    "limitTokens": 100000,
+    "usedRatio": 0.25,
+    "ratioStep": 0.01
+  }
+}

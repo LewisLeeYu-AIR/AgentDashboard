@@ -1,0 +1,122 @@
+/* ---------------------------------------------------------------- */
+/* 仪表横向滚动带（docs/07 方案）                                     */
+/* 依赖：dashboard.css 的 .agent-pod / .pod-grid 几何与主题 token      */
+/* 只动画 transform；reduced-motion / 设置浮层 / 页面隐藏时全停        */
+/* ---------------------------------------------------------------- */
+
+@keyframes ticker-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(calc(-1 * var(--ticker-shift, 0px)), 0, 0); }
+}
+
+/* 可视窗口：裁剪轨道，并用 alpha 遮罩柔化首尾接缝。
+   mask 是绘制层效果，不生成可命中元素，天然不拦截指针；
+   用 alpha 渐隐而非叠色，深浅主题都不需要单独的遮罩颜色 token。 */
+.ticker-shell {
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+}
+
+.ticker {
+  width: 100%;
+}
+
+.ticker__viewport {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 5%, #000 95%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 5%, #000 95%, transparent 100%);
+}
+
+/* 轨道：初始不挂 animation，等布局量测写入 --ticker-shift/--duration
+   并加上 .is-ready 后再启动，避免运行中改 keyframes 内的自定义属性
+   在 Chromium 下不重算的问题。 */
+.ticker__track {
+  position: relative; /* 让 cell 的 offsetLeft 明确相对轨道，供聚焦滚入计算 */
+  display: flex;
+  gap: 24px;
+  width: max-content;
+  will-change: transform;
+}
+
+.ticker.is-ready .ticker__track {
+  animation: ticker-scroll var(--ticker-duration, 60s) linear infinite;
+}
+
+.ticker.is-ready.is-paused .ticker__track {
+  animation-play-state: paused;
+}
+
+/* 全局停策略：与 glass.css 对齐，沿用 App.tsx / main.tsx 挂的同名类。
+   !important 确保覆盖上面的 is-ready 规则。 */
+html.is-settings-open .ticker__track,
+.ticker[data-background] .ticker__track,
+html.is-page-hidden .ticker__track {
+  animation-play-state: paused !important;
+}
+
+.ticker__cell {
+  flex: 0 0 auto;
+}
+
+/* 卡片几何与基线一致：沿用 476px 上限，窄屏不超过可视宽度 */
+.ticker .agent-pod {
+  width: min(476px, calc(100vw - 32px));
+  max-width: 476px;
+}
+
+/* 副本不参与命中与读屏；属性由组件设置，这里仅兜底隐藏占位符的指针样式 */
+.ticker__cell[aria-hidden='true'] {
+  pointer-events: none;
+  position: relative;
+}
+.ticker__copy-open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* 移动条：一根独立的短条整体平移（非播放条 / 无固定滑槽 / 无进度填充）。
+   只在动画路径渲染，reduced-motion 下不存在。 */
+.ticker__scrub {
+  margin-top: 14px;
+  padding: 0 6px;
+}
+
+/* 行程容器：仅提供横向可移动范围，自身无任何可见轨道 */
+.ticker__scrub-rail {
+  position: relative;
+  height: 26px;
+}
+
+/* 移动条本体：宽度代表一屏视野占比，位置随播放头整体平移 */
+.ticker__scrub-bar {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16%;
+  min-width: 64px;
+  max-width: 220px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-inset), 0 2px 8px rgba(0, 0, 0, 0.25);
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+}
+
+.ticker__scrub-bar:active {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker__track {
+    animation: none !important;
+  }
+}

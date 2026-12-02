@@ -1,0 +1,740 @@
+/* ==================================================================
+ * 液体玻璃材质层（v4.0；v4.4 收敛指针动效与合成开销；v4.8 增环境光 sheen；v4.9 提升其可见度）
+ *
+ * 最后加载的样式层：叠加在 tokens.css / theme-light.css /
+ * dashboard.css / integration.css 之上，把「页面底色 + 扁平卡片」升级为
+ * 统一的液体玻璃材质体系。不改组件几何、数据逻辑与仪表刻度。
+ *
+ * 设计契约
+ * - 顶栏 / 卡片 / 内嵌面板 / 浮层共用一套材质：半透明玻璃承载层 +
+ *   backdrop-filter 取样，底层内容透过它被柔化、折射；
+ *   层级只由「透明度」与「取样范围(blur)」区分。
+ * - 数值 / 刻度 / 图表 / 状态文字保持实底与高对比，不参与折射与模糊：
+ *   backdrop-filter 只作用于元素背后，不作用于元素自身内容。
+ * - 边缘在静止时保留固定镜面高光；悬停 / 焦点时局部高光沿边缘巡游，
+ *   不跟随指针坐标，也不靠整卡位移放大代替材质响应。
+ * - 点击时厚度瞬时压缩（投影收紧）并泛起短涟漪，松开回弹。
+ * - 明暗切换为取值切换：透明度、高光强度、金属反射同步连续形变，不反色。
+ * - 浮层出现时背景轻微后退（仅 opacity，不做整页模糊），关闭后复原；
+ *   键盘焦点使用独立描边，鼠标点击不出现焦点框。
+ * - 不做全站磨砂白。底层光带为静态渐变；v4.8 起另有「极慢、极克制」的常驻环境光
+ *   sheen（画在玻璃之上、不在 backdrop 取样范围内、带预算上限与全停策略），
+ *   这是对原「不做满屏常驻动效」边界的显式覆盖，见 §12 与 docs/03 v4.8。
+ * ================================================================== */
+
+/* 边缘高光固定角度：不再注册可插值角度、不随鼠标指针迁移。
+   静态 conic 渐变环由 --spec-angle: 125deg 提供，免除悬停时的逐帧重绘。 */
+
+/* ==================================================================
+ * 1. 材质 token · 深色（薄、暗、仍透光；告警收敛饱和度与溢光）
+ * ================================================================== */
+:root {
+  /* 夜间底色用近黑，网格和反射用低亮度中性灰。 */
+  --bg-void: #090909;
+  --page-grad-from: #141414;
+  --page-grad-to: var(--bg-void);
+  --dashboard-glow: rgba(255, 255, 255, 0.025);
+  --grid-line: rgba(255, 255, 255, 0.025);
+
+  --scene-streak-1: rgba(255, 255, 255, 0.018);
+  --scene-streak-2: rgba(255, 255, 255, 0.025);
+  --scene-streak-core: rgba(255, 255, 255, 0.04);
+  --scene-glow-a: rgba(255, 255, 255, 0.035);
+  --scene-glow-b: rgba(255, 255, 255, 0.025);
+
+  /* 玻璃填充：同一色相，按层级取不同透明度 */
+  --glass-fill-1: rgba(26, 26, 26, 0.46);        /* 顶栏：最透、取样最远 */
+  --glass-fill-2: rgba(28, 28, 28, 0.64);        /* 卡片 */
+  --glass-fill-3: rgba(34, 34, 34, 0.72);        /* 内嵌面板 */
+  --glass-fill-4: rgba(27, 27, 27, 0.95);        /* 浮层：较实 */
+  --glass-fill-1-hover: rgba(36, 36, 36, 0.55);
+  --glass-fill-2-hover: rgba(40, 40, 40, 0.72);
+  --glass-fill-3-hover: rgba(45, 45, 45, 0.80);
+
+  /* 取样范围：越大越「看不清背后」，承担层级区分 */
+  --glass-blur-far: 22px;
+  --glass-blur: 14px;
+  --glass-blur-near: 8px;
+  --glass-saturate: 1.3;
+
+  /* 边缘镜面高光：暗色更窄更锐，是主要层级线索 */
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-rim-hi: rgba(255, 255, 255, 0.48);
+  --glass-rim-mid: rgba(255, 255, 255, 0.18);
+  --glass-rim-lo: rgba(4, 4, 4, 0.85);
+  --glass-top-sheen: rgba(255, 255, 255, 0.08);
+  --glass-reflection-band:
+    radial-gradient(ellipse 74% 150% at 15% -103%, transparent 68%,
+      color-mix(in srgb, var(--glass-rim-hi) 65%, transparent) 91%, transparent 100%),
+    radial-gradient(ellipse 57% 160% at 85% 221%, transparent 68%,
+      color-mix(in srgb, var(--glass-rim-hi) 73%, transparent) 91%, transparent 100%);
+  --glass-dispersion: rgba(120, 200, 255, 0.10);  /* 边缘局部色散 */
+  --glass-rim-opacity: 0.9;
+  --glass-ripple-hi: rgba(200, 230, 255, 0.30);
+
+  /* 接触阴影：短实暗边 + 一圈微亮描边，避免阴影在暗底消失 */
+  --glass-contact: rgba(0, 0, 0, 0.68);
+  --glass-contact-hi: rgba(255, 255, 255, 0.10);
+  --glass-ambient: rgba(0, 0, 0, 0.34);
+
+  --glass-elevation:
+      inset 0 1px 0 var(--glass-top-sheen),
+      inset 0 -1px 0 var(--glass-rim-lo),
+      inset 1px 0 0 var(--glass-rim-lo),
+      inset -1px 0 0 var(--glass-rim-lo),
+      0 1px 0 var(--glass-contact-hi),
+      0 2px 5px var(--glass-contact),
+      0 12px 30px var(--glass-ambient);
+  --glass-elevation-pressed:
+      inset 0 1px 0 var(--glass-top-sheen),
+      inset 0 -1px 0 var(--glass-rim-lo),
+      0 1px 0 var(--glass-contact-hi),
+      0 1px 2px var(--glass-contact);
+
+  --glass-morph: 460ms;       /* 明暗 / 状态连续形变 */
+  --glass-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* 拟物仪表：不做反色，深色仍是浅陶瓷盘面 + 深色墨迹刻度 */
+  --dial-face-1: #EDF3FA;
+  --dial-face-2: #DCE7F2;
+  --dial-face-3: #C6D6E7;
+  --dial-face-edge: #A8BDD3;
+  --dial-ink: #16263E;
+  --dial-ink-soft: #5A7190;
+  --arc-track: #CADAE9;
+
+  /* 金属反射峰值降低，不靠发光堆叠层级 */
+  --bezel-halo: rgba(120, 180, 255, 0.05);
+  --bezel-spec-opacity: 0.16;
+  --bezel-drop-shadow: rgba(0, 0, 0, 0.62);
+
+  /* 告警色收敛饱和度与溢光，不加霓虹辉光 */
+  --warn: #E9A23B;
+  --danger: #E24A4F;
+  --ok: #3FCB87;
+  --arc-warning: #E9A23B;
+  --arc-danger: #E24A4F;
+  --arc-glow: rgba(46, 155, 240, 0.16);
+  --lcd-glow: transparent;
+  --lcd-status: #E9A23B;
+  --btn-hover-glow: rgba(120, 190, 255, 0.16);
+  --glass-sheen: rgba(90, 130, 180, 0.22);
+
+  /* LCD：与内嵌面板共用同一套玻璃；读数实底高对比，不发光 */
+  --lcd-glass: rgba(20, 44, 76, 0.54);
+  --lcd-fg: #F0F6FF;
+  --lcd-label: #A8C2DE;
+  --lcd-divider: rgba(190, 218, 248, 0.36);
+
+  /* 键盘焦点：独立于材质高光的专用描边 */
+  --focus-ring: #B79BFF;
+}
+
+/* ==================================================================
+ * 2. 材质 token · 浅色（同一套材质与层级，只是取值切换）
+ * ================================================================== */
+:root[data-theme="light"] {
+  --bg-void: #DCEBFF;
+  --page-grad-from: #EAF4FF;
+  --page-grad-to: #C4DCF7;
+  --dashboard-glow: rgba(255, 255, 255, 0.5);
+  --grid-line: rgba(60, 120, 190, 0.055);
+
+  --scene-streak-1: rgba(255, 255, 255, 0.55);
+  --scene-streak-2: rgba(186, 219, 255, 0.68);
+  --scene-streak-core: rgba(255, 255, 255, 0.9);
+  --scene-glow-a: rgba(255, 255, 255, 0.55);
+  --scene-glow-b: rgba(150, 200, 255, 0.38);
+
+  --glass-fill-1: rgba(240, 248, 255, 0.28);
+  --glass-fill-2: rgba(236, 246, 255, 0.38);
+  --glass-fill-3: rgba(234, 244, 255, 0.5);
+  --glass-fill-4: rgba(246, 251, 255, 0.86);
+  --glass-fill-1-hover: rgba(240, 248, 255, 0.2);
+  --glass-fill-2-hover: rgba(236, 246, 255, 0.29);
+  --glass-fill-3-hover: rgba(234, 244, 255, 0.4);
+
+  --glass-blur-far: 24px;
+  --glass-blur: 16px;
+  --glass-blur-near: 10px;
+  --glass-saturate: 1.35;
+
+  --glass-edge: rgba(255, 255, 255, 0.72);
+  --glass-rim-hi: rgba(255, 255, 255, 1);
+  --glass-rim-mid: rgba(255, 255, 255, 0.7);
+  --glass-rim-lo: rgba(120, 160, 205, 0.35);
+  --glass-top-sheen: rgba(255, 255, 255, 0.92);
+  --glass-dispersion: rgba(160, 205, 255, 0.18);
+  --glass-rim-opacity: 1;
+  --glass-ripple-hi: rgba(255, 255, 255, 0.6);
+
+  --glass-contact: rgba(30, 80, 140, 0.16);
+  --glass-contact-hi: rgba(255, 255, 255, 0.9);
+  --glass-ambient: rgba(30, 80, 140, 0.14);
+
+  --glass-elevation:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(120, 160, 205, 0.3),
+      inset 1px 0 0 rgba(255, 255, 255, 0.6),
+      inset -1px 0 0 rgba(120, 160, 205, 0.24),
+      0 1px 0 var(--glass-contact-hi),
+      0 2px 6px var(--glass-contact),
+      0 16px 36px var(--glass-ambient);
+  --glass-elevation-pressed:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(120, 160, 205, 0.3),
+      0 1px 0 var(--glass-contact-hi),
+      0 1px 2px var(--glass-contact);
+
+  --dial-face-1: #FFFFFF;
+  --dial-face-2: #F2F7FC;
+  --dial-face-3: #E2ECF6;
+  --dial-face-edge: #B9CBDD;
+  --dial-ink: #0B1D3A;
+  --dial-ink-soft: #5E7A9A;
+  --arc-track: #D7E8F3;
+
+  --bezel-halo: rgba(60, 110, 170, 0.08);
+  --bezel-spec-opacity: 0.34;
+  --bezel-drop-shadow: rgba(40, 70, 110, 0.28);
+
+  --arc-glow: rgba(22, 141, 255, 0.18);
+  --lcd-glow: transparent;
+  --btn-hover-glow: rgba(22, 141, 255, 0.18);
+  --glass-sheen: rgba(255, 255, 255, 0.9);
+
+  --lcd-glass: rgba(206, 230, 255, 0.42);
+  --lcd-fg: #0A1420;                 /* 近黑实底，与周围深色文字同调 */
+  --lcd-label: #2E435C;
+  --lcd-divider: rgba(18, 40, 68, 0.34);
+  --lcd-status: #A85A00;
+
+  --focus-ring: #6D28D9;
+}
+
+/* ==================================================================
+ * 3. 底层光场：静态斜向光带 + 网格 + 页面渐变
+ *    透过玻璃被柔化、折射；本身不设常驻动效（波光 sheen 见 §12，画在玻璃之上）。
+ * ================================================================== */
+:is(.dashboard, .settings-page, .connection-state) {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+:is(.dashboard, .settings-page, .connection-state)::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: -12%;
+  pointer-events: none;
+  background:
+    /* 三条错落斜向光带：宽软底 + 窄亮芯 */
+    linear-gradient(118deg,
+      transparent 24%, var(--scene-streak-1) 33%,
+      var(--scene-streak-core) 37%, var(--scene-streak-1) 41%, transparent 50%),
+    linear-gradient(118deg,
+      transparent 52%, var(--scene-streak-2) 60%,
+      var(--scene-streak-core) 63%, var(--scene-streak-2) 67%, transparent 76%),
+    linear-gradient(118deg,
+      transparent 78%, var(--scene-streak-1) 84%, transparent 91%),
+    /* 大面积晕光 */
+    radial-gradient(ellipse 62% 52% at 6% 94%, var(--scene-glow-a), transparent 70%),
+    radial-gradient(ellipse 56% 46% at 94% 4%, var(--scene-glow-b), transparent 70%),
+    /* 底层网格：透过玻璃被柔化 */
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+    /* 页面渐变兜底 */
+    linear-gradient(170deg, var(--page-grad-from), var(--page-grad-to));
+  background-size: auto, auto, auto, auto, auto, 64px 64px, 64px 64px, auto;
+  /* 浮层出现时背景轻微后退：只动 opacity（合成器友好），
+     不再对整页渐变层做 filter: blur()，避免指针划过状态灯时的整屏重绘。 */
+  transition: opacity 300ms var(--glass-ease);
+}
+
+.dashboard:has(.lamp:hover)::before,
+.dashboard:has(.lamp:focus-visible)::before {
+  opacity: 0.86;
+}
+
+/* ==================================================================
+ * 4. 玻璃承载层：顶栏 / 卡片 / 内嵌面板 / 按钮共用材质
+ *    层级 = 透明度 + 取样范围；内容本身不参与模糊。
+ * ================================================================== */
+:is(.dashboard-header, .agent-pod, .lcd, .usage-panel, .icon-button,
+    .refresh-button, .status-banner, .settings-section, .settings-message,
+    .settings-back, .save-button, .segmented-control) {
+  --spec-angle: 125deg;
+  position: relative;
+  border: 1px solid var(--glass-edge);
+  background-image: none;
+  background-color: var(--glass-fill-2);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-elevation);
+  /* 只让颜色 / 投影做主题连续形变；不对 backdrop-filter 做过渡
+     （逐帧重新光栅化模糊是最大的合成开销），也不再动画边缘角度。 */
+  transition:
+    background-color var(--glass-morph) var(--glass-ease),
+    border-color var(--glass-morph) var(--glass-ease),
+    color var(--glass-morph) var(--glass-ease),
+    box-shadow 300ms var(--glass-ease);
+}
+
+/* 层级取样范围：顶栏最远、卡片居中、内嵌面板最近、浮层较实 */
+.dashboard-header { --glass-blur: var(--glass-blur-far); background-color: var(--glass-fill-1); }
+.agent-pod { background-color: var(--glass-fill-2); }
+.lcd,
+.usage-panel,
+.status-banner,
+.settings-section,
+.settings-message,
+.settings-back,
+.segmented-control {
+  --glass-blur: var(--glass-blur-near);
+  background-color: var(--glass-fill-3);
+}
+.icon-button,
+.refresh-button,
+.save-button { --glass-blur: var(--glass-blur-near); background-color: var(--glass-fill-2); }
+
+/* 页头收成一条圆角玻璃条（与参考图一致） */
+.dashboard-header {
+  max-width: 1480px;
+  margin: 18px auto 0;
+  padding: 14px 22px;
+  border-radius: 20px;
+}
+
+.status-banner { margin: 12px auto 0; border-radius: 10px; }
+.icon-button { border-radius: 50%; }
+.refresh-button { border-radius: 999px; }
+.settings-back {
+  width: auto;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.agent-pod { border-radius: var(--card-radius); }
+
+/* ==================================================================
+ * 5. 边缘镜面高光：只留 1px 环；静止固定，交互时按 §11.5 局部巡游
+ *    用 mask 挖空中心，避免洗到数值与刻度。
+ * ================================================================== */
+:is(.dashboard-header, .agent-pod, .lcd, .usage-panel, .icon-button,
+    .refresh-button, .status-banner, .settings-section, .settings-message,
+    .settings-back, .save-button, .segmented-control)::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--spec-angle),
+      transparent 0deg,
+      var(--glass-rim-mid) 16deg,
+      var(--glass-rim-hi) 30deg,
+      var(--glass-rim-mid) 46deg,
+      transparent 82deg,
+      transparent 188deg,
+      var(--glass-rim-lo) 232deg,
+      transparent 272deg,
+      transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask-composite: exclude;
+  opacity: var(--glass-rim-opacity);
+  pointer-events: none;
+}
+
+/* 原身份色顶部强调条退场：层级改由透明度与取样范围承担 */
+.agent-pod::before { box-shadow: none; }
+
+/* 悬停保留玻璃轻微增透；交互表面的局部边缘巡游在 §11.5 定义。 */
+
+.dashboard-header:hover { background-color: var(--glass-fill-1-hover); }
+.agent-pod:hover,
+.icon-button:hover,
+.refresh-button:hover:not(:disabled),
+.save-button:hover:not(:disabled) { background-color: var(--glass-fill-2-hover); }
+.lcd:hover,
+.usage-panel:hover,
+.status-banner:hover,
+.settings-section:hover,
+.settings-message:hover,
+.settings-back:hover,
+.segmented-control:hover { background-color: var(--glass-fill-3-hover); }
+
+/* 覆盖原按钮悬停：去辉光、去 translateY，以材质响应替代位移 */
+.icon-button:hover,
+.refresh-button:hover:not(:disabled),
+.save-button:hover:not(:disabled),
+:root[data-theme="light"] .icon-button:hover,
+:root[data-theme="light"] .refresh-button:hover:not(:disabled) {
+  transform: none;
+  border-color: var(--glass-rim-mid);
+  box-shadow: var(--glass-elevation);
+}
+
+.agent-pod:hover {
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-elevation);
+}
+
+/* 点击：厚度瞬时压缩（投影收紧），松开后按基础时长回弹 */
+:is(.dashboard-header, .agent-pod, .lcd, .usage-panel, .icon-button,
+    .refresh-button, .status-banner, .settings-section, .settings-message,
+    .settings-back, .save-button, .segmented-control):active {
+  box-shadow: var(--glass-elevation-pressed);
+  transition: box-shadow 90ms var(--glass-ease);
+}
+
+/* 短涟漪：由 main.tsx 全局委托注入，只挂在可安全裁切的表面上 */
+.agent-pod,
+.icon-button,
+.refresh-button,
+.save-button { overflow: hidden; }
+
+.glass-ripple {
+  position: absolute;
+  z-index: 4;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, var(--glass-ripple-hi) 0%, transparent 62%);
+  opacity: 0;
+  transform: scale(0.12);
+  animation: glass-ripple 460ms var(--glass-ease) forwards;
+}
+
+@keyframes glass-ripple {
+  0%   { transform: scale(0.12); opacity: 0.5; }
+  70%  { opacity: 0.2; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+/* ==================================================================
+ * 6. 内容层：数值 / 刻度 / 图表 / 状态文字保持实底高对比
+ *    backdrop-filter 不作用于元素自身内容，这里再收紧若干溢光。
+ * ================================================================== */
+
+/* 表盘：两主题共用浅陶瓷盘面 + 深色墨迹刻度，不做反色 */
+.dial__track { stroke: var(--arc-track); transition: stroke var(--glass-morph) var(--glass-ease); }
+.dial__tick--major { stroke: var(--dial-ink); transition: stroke var(--glass-morph) var(--glass-ease); }
+.dial__tick--minor { stroke: var(--dial-ink-soft); }
+.dial__numerals { fill: var(--dial-ink); transition: fill var(--glass-morph) var(--glass-ease); }
+.dial__value { fill: var(--dial-ink); transition: fill var(--glass-morph) var(--glass-ease); }
+.dial__value--message { fill: var(--dial-ink-soft); }
+.dial__unit { fill: var(--dial-ink-soft); }
+.dial__label { fill: var(--dial-ink-soft); }
+.dial__hub-shadow { fill: rgba(20, 35, 58, 0.16); }
+.dial__fog { fill: rgba(20, 35, 58, 0.52); }
+
+/* 额度弧不叠霓虹辉光：状态切换靠色值连续形变，不靠发光。
+   dashoffset / stroke 的过渡时长由组件内联给出（与指针同步），此处不再声明。 */
+.dial__quota { filter: none; }
+
+/* 金属外圈：保留质感与刻度，反射峰值随主题连续形变 */
+.dial-shell {
+  filter: drop-shadow(0 6px 10px var(--bezel-drop-shadow))
+          drop-shadow(0 1px 0 var(--glass-contact-hi));
+  transition: opacity 200ms, filter var(--glass-morph) var(--glass-ease);
+}
+.dial-shell::after {
+  opacity: var(--bezel-spec-opacity);
+  transition: opacity var(--glass-morph) var(--glass-ease);
+}
+
+/* LCD：与内嵌面板同一材质体系的玻璃读数条；实底高对比数码，无辉光 */
+.lcd {
+  background-color: var(--lcd-glass);
+  border-color: var(--glass-edge);
+  color: var(--lcd-fg);
+  text-shadow: none;
+}
+.lcd--status { background-color: var(--glass-fill-3); color: var(--lcd-status); }
+.lcd__digits { color: var(--lcd-fg); }
+.lcd__label { color: var(--lcd-label); }
+.lcd__unit { opacity: 1; }
+.lcd__divider { background: var(--lcd-divider); }
+/* 明暗切换时读数与分隔线随材质连续形变，不硬切 */
+.lcd__digits,
+.lcd__label,
+.lcd__unit { transition: color var(--glass-morph) var(--glass-ease); }
+.lcd__divider { transition: background-color var(--glass-morph) var(--glass-ease); }
+
+/* 图表 / 量尺：实底高对比，去掉溢光 */
+.usage-panel__bar { box-shadow: none; }
+
+/* 去溢光堆叠：状态灯、健康点、连接点、自检灯、品牌徽标 */
+.source-badge > span,
+.health-badge--ok .health-badge__dot,
+.health-badge--auth-required .health-badge__dot,
+.health-badge--unreachable .health-badge__dot,
+.lamp--warn.is-on,
+.lamp--danger.is-on,
+.lamp__self-test { box-shadow: none; }
+
+/* 指示灯：玻璃点，暗色下也能辨认轮廓 */
+.lamp {
+  border-color: var(--glass-rim-mid);
+  background: var(--glass-fill-3);
+}
+
+/* 浮层：较实的玻璃 + 更近的取样 */
+.lamp__tooltip {
+  border: 1px solid var(--glass-edge);
+  border-radius: 10px;
+  background-color: var(--glass-fill-4);
+  -webkit-backdrop-filter: blur(var(--glass-blur-near)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur-near)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-elevation);
+}
+
+/* 小控件 / 一次性提示的取样收益极低，却各自要一次模糊光栅化。
+   保留半透明填充 + 边缘高光，去掉 backdrop-filter，减少合成通道数。 */
+.icon-button,
+.refresh-button,
+.save-button,
+.settings-back,
+.segmented-control,
+.lamp__tooltip {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 状态胶囊：OK→告警以材质/色值连续形变，不硬切 */
+.status-pill {
+  transition: background-color var(--glass-morph) var(--glass-ease),
+              border-color var(--glass-morph) var(--glass-ease),
+              color var(--glass-morph) var(--glass-ease);
+}
+
+/* ==================================================================
+ * 7. 键盘焦点：独立描边，不与玻璃高光混淆
+ * ================================================================== */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+article:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.segmented-control input:focus-visible + span {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+
+.lamp:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+
+/* ==================================================================
+ * 8. 设置页输入框：与玻璃体系一致，文字保持实底高对比
+ * ================================================================== */
+.settings-row select,
+.threshold-input input,
+.token-panel__scope,
+.usage-panel__window {
+  background-color: var(--glass-fill-3);
+  border-color: var(--glass-edge);
+  color: var(--text-primary);
+}
+
+/* ==================================================================
+ * 9. 响应式：仅补回玻璃条在小屏的内边距
+ * ================================================================== */
+@media (max-width: 700px) {
+  .dashboard-header { padding: 12px 14px; margin: 12px auto 0; }
+  .status-banner { width: calc(100% - 32px); }
+}
+
+/* ==================================================================
+ * 10. 减少动态偏好：涟漪、连续形变一律停用
+ * ================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .glass-ripple { display: none; }
+  :is(.dashboard, .settings-page, .connection-state)::before { opacity: 1 !important; }
+}
+
+/* ==================================================================
+ * 11.5 交互动画：滑动、扁平图标切换、局部边缘巡游高光
+ *     高光只在悬停 / 焦点或小开关上运行，不让整页玻璃持续重绘。
+ * ================================================================== */
+@property --spec-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 125deg;
+}
+
+:root {
+  --motion-glide: cubic-bezier(0.65, 0, 0.35, 1);
+  --interaction-edge: rgba(174, 184, 255, 0.96);
+  --interaction-glow: rgba(112, 124, 255, 0.34);
+}
+
+:root[data-theme="light"] {
+  --interaction-edge: rgba(255, 221, 105, 0.98);
+  --interaction-glow: rgba(245, 183, 55, 0.30);
+}
+
+@keyframes glass-edge-orbit {
+  from { --spec-angle: 0deg; }
+  to { --spec-angle: 360deg; }
+}
+
+:is(.agent-pod, .icon-button, .refresh-button,
+    .save-button, .settings-back, .segmented-control):hover::before,
+:is(.icon-button, .refresh-button,
+    .save-button, .settings-back):focus-visible::before {
+  background: conic-gradient(from var(--spec-angle),
+    transparent 0deg 16deg,
+    var(--glass-rim-mid) 34deg,
+    var(--interaction-edge) 51deg,
+    var(--glass-rim-hi) 57deg,
+    var(--glass-rim-mid) 72deg,
+    transparent 104deg 360deg);
+  opacity: 1;
+  /* 巡游两圈后停回静态高光位：注意力成本有界，不随悬停时长无限累积 */
+  animation: glass-edge-orbit 2.8s linear 2;
+}
+
+.agent-pod:hover {
+  box-shadow: var(--glass-elevation), 0 0 24px -12px var(--interaction-glow);
+}
+
+:is(.icon-button, .refresh-button, .save-button, .settings-back) {
+  transition:
+    background-color var(--glass-morph) var(--glass-ease),
+    border-color var(--glass-morph) var(--glass-ease),
+    color var(--glass-morph) var(--glass-ease),
+    box-shadow 280ms var(--glass-ease),
+    transform 360ms var(--ease-sweep);
+}
+
+:is(.icon-button, .refresh-button, .save-button, .settings-back):active:not(:disabled) {
+  transform: scale(0.965);
+  transition: transform 100ms var(--glass-ease), box-shadow 90ms var(--glass-ease);
+}
+
+/* 主题切换：与设置按钮同款 icon-button 外形（34px 圆角方钮），点击即切换明暗。 */
+.theme-toggle svg {
+  color: var(--text-primary);
+}
+
+html.is-page-hidden :is(.agent-pod, .icon-button, .refresh-button,
+  .save-button, .settings-back, .segmented-control)::before {
+  animation-play-state: paused;
+}
+
+/* ==================================================================
+ * 12. 环境光 sheen（v4.8；v4.9 提升可见度）· 波光粼粼，但极慢、极克制
+ *     - 画在玻璃「之上」(z-index 50)，不在任何 backdrop-filter 的取样范围内，
+ *       因此不触发 10 块玻璃逐帧重新光栅化（v4.4 的性能收敛不被推翻）。
+ *     - 宽 / 窄两层低频光带以不同周期反向扫动，互相干涉成波光；
+ *       只用 transform 动画 + opacity 过渡，不用 filter / background-position
+ *       （渐变 auto 尺寸下位移无效）/ mix-blend-mode / SVG turbulence。
+ *     - 数值 / 刻度 / 状态文字仍实底高对比（v4.0）；暗色仍窄而暗、无霓虹辉光。
+ *     - v4.9：原 ±1.6% / 46s 的位移 10 秒仅产生 0.62/255 的像素变化，肉眼不可见。
+ *       改为大幅缓慢扫动（±22%）+ 提高光带权重，6s 变化达 2.3/255（约 4.4 倍）；
+ *       仍用 steps 控制合成次数，空闲 TaskDuration +18% 未超 20% 预算。
+ * ================================================================== */
+:root {
+  --sheen-wide:        rgba(90, 140, 205, 0.26);
+  --sheen-wide-core:   rgba(170, 210, 255, 0.30);
+  --sheen-narrow:      rgba(96, 148, 212, 0.20);
+  --sheen-narrow-core: rgba(186, 220, 255, 0.30);
+  --sheen-wide-opacity: 0.18;
+  --sheen-narrow-opacity: 0.20;
+  --sheen-dur-wide: 30s;
+  --sheen-dur-narrow: 38s;
+}
+
+:root[data-theme="light"] {
+  --sheen-wide:        rgba(150, 195, 245, 0.38);
+  --sheen-wide-core:   rgba(255, 255, 255, 0.75);
+  --sheen-narrow:      rgba(172, 208, 248, 0.40);
+  --sheen-narrow-core: rgba(255, 255, 255, 0.62);
+  --sheen-wide-opacity: 0.30;
+  --sheen-narrow-opacity: 0.14;
+}
+
+.ambient-sheen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ambient-sheen::before,
+.ambient-sheen::after {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  will-change: transform;
+  /* 明暗切换靠两层权重连续过渡，不硬切 */
+  transition: opacity var(--glass-morph) var(--glass-ease);
+}
+
+/* 宽层：大面积柔和光带 */
+.ambient-sheen::before {
+  opacity: var(--sheen-wide-opacity);
+  background-image:
+    linear-gradient(107deg,
+      transparent 16%, var(--sheen-wide) 27%,
+      var(--sheen-wide-core) 30%, var(--sheen-wide) 33%, transparent 44%),
+    linear-gradient(107deg,
+      transparent 54%, var(--sheen-wide) 64%,
+      var(--sheen-wide-core) 67%, var(--sheen-wide) 70%, transparent 80%);
+  animation: sheen-wide-drift var(--sheen-dur-wide) steps(240, end) infinite alternate;
+}
+
+/* 窄层：细密鳞状涟漪，反向漂移形成干涉 */
+.ambient-sheen::after {
+  opacity: var(--sheen-narrow-opacity);
+  background-image: repeating-linear-gradient(76deg,
+    transparent 0 9%,
+    var(--sheen-narrow) 13%,
+    var(--sheen-narrow-core) 14%,
+    var(--sheen-narrow) 15%,
+    transparent 19% 27%);
+  /* 缓慢扫动不需要 60fps：steps 把合成次数降到约 8 次/秒，
+     每次位移约 4px 且落在低频光带上，相邻帧差 < 0.7/255，无可见跳帧。 */
+  animation: sheen-narrow-drift var(--sheen-dur-narrow) steps(240, end) infinite alternate;
+}
+
+@keyframes sheen-wide-drift {
+  from { transform: translate3d(-22%, -6%, 0) scale(1.03); }
+  to   { transform: translate3d(22%, 6%, 0) scale(1.10); }
+}
+@keyframes sheen-narrow-drift {
+  from { transform: translate3d(16%, 5%, 0) scale(1.08); }
+  to   { transform: translate3d(-16%, -5%, 0) scale(1.01); }
+}
+
+/* 暂停：设置浮层打开 / 标签页隐藏 / 减少动态偏好一律静止 */
+html.is-settings-open .ambient-sheen::before,
+html.is-settings-open .ambient-sheen::after,
+html.is-page-hidden .ambient-sheen::before,
+html.is-page-hidden .ambient-sheen::after {
+  animation-play-state: paused;
+}
+
+/* 告警脉动 / 过期闪烁 / 刷新 spinner 同样受全停策略管辖：
+   设置浮层打开或页面隐藏时这些动画在视口外或不可交互，静止即可。 */
+html.is-settings-open :is(.is-pulsing, .is-expiring, .is-spinning),
+html.is-page-hidden :is(.is-pulsing, .is-expiring, .is-spinning) {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-sheen::before,
+  .ambient-sheen::after { animation: none !important; }
+}

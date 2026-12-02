@@ -1,0 +1,149 @@
+@property --folder-startup-unfold {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.folder-startup-content { display: contents; }
+.folder-startup-logo { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-folder-startup] {
+    --folder-startup-orbit-time: 1100ms;
+    --folder-startup-land-time: 300ms;
+    --folder-startup-open-delay: calc(var(--folder-startup-orbit-time) + var(--folder-startup-land-time));
+    --folder-startup-open-time: 500ms;
+    --folder-startup-land-ease: cubic-bezier(.3, .05, .23, 1);
+    --folder-startup-fade: folder-startup-fade var(--folder-startup-land-time) ease-out var(--folder-startup-orbit-time) both;
+  }
+
+  html[data-folder-startup='playing'] .folder-startup-content {
+    animation:
+      var(--folder-startup-fade),
+      folder-startup-open var(--folder-startup-open-time) ease-in-out var(--folder-startup-open-delay) both;
+  }
+
+  html[data-folder-startup='playing'] .folder-caption { animation: var(--folder-startup-fade); }
+
+  html[data-folder-startup] #root { background: transparent; overflow: clip; }
+
+  html[data-folder-startup] .folder-startup-content {
+    display: block;
+    min-height: 100%;
+    background: var(--folder-back);
+    opacity: 0;
+    will-change: opacity;
+  }
+
+  html[data-folder-startup] .folder-caption {
+    opacity: 0;
+    interactivity: inert;
+  }
+
+  html[data-folder-startup] body::after,
+  html[data-folder-startup] .folder-resize { display: none; }
+
+  html[data-folder-startup] .wallet-pack {
+    inset-block-start: calc(var(--wallet-header-height) + (var(--wallet-pack-top) - var(--wallet-header-height)) * var(--folder-startup-unfold));
+  }
+
+  html[data-folder-startup] .folder-start__cover {
+    inset-block-start: calc(var(--wallet-pitch) + (var(--folder-start-open-top) - var(--wallet-pitch)) * var(--folder-startup-unfold));
+  }
+
+  html[data-folder-startup] .wallet-card-slot .wallet-card {
+    /* The cover uncovers the visible stack from its top row down. */
+    --card-startup-index: calc(var(--wallet-stack-count) - 2 - var(--slot));
+    --card-rise-progress: clamp(0, (var(--folder-startup-unfold) - var(--card-startup-index) * .075) / .55, 1);
+    transform: translateY(calc(18px * (1 - var(--card-rise-progress))));
+    opacity: var(--card-rise-progress);
+  }
+
+  html[data-folder-startup] .wallet-pack__mark .wallet-brand-icon { visibility: hidden; }
+  html[data-folder-startup='playing'] .folder-startup-logo {
+    --folder-startup-offset-x: calc(50vw - var(--wallet-footer-inline) - var(--dot-x));
+    --folder-startup-offset-y: calc(var(--wallet-footer-bottom) + 100% - var(--dot-y) - 50dvh);
+    display: block;
+    position: fixed;
+    z-index: 116;
+    bottom: var(--wallet-footer-bottom);
+    left: var(--wallet-footer-inline);
+    pointer-events: none;
+    transform-origin: var(--dot-x) var(--dot-y);
+    transform: translate(var(--folder-startup-offset-x), var(--folder-startup-offset-y)) scale(3.6);
+    animation:
+      folder-startup-appear 140ms ease-out both,
+      folder-startup-land var(--folder-startup-land-time) var(--folder-startup-land-ease) var(--folder-startup-orbit-time) forwards;
+  }
+
+  /* Cut between the rings of the square artwork. The red dot has its own layer. */
+  .folder-startup-logo .folder-startup-arc {
+    position: absolute;
+    inset: 0;
+    mask-image: radial-gradient(ellipse 50% 50% at var(--dot-x) var(--dot-y), var(--arc-mask));
+    transform-origin: var(--dot-x) var(--dot-y);
+    animation: folder-startup-orbit calc(var(--folder-startup-orbit-time) - 280ms)
+      cubic-bezier(.33, .15, .32, 1) var(--arc-delay) both;
+  }
+
+  .folder-startup-arc--inner {
+    --arc-mask: transparent 24%, black 24% 50%, transparent 50%;
+    --arc-delay: 0ms;
+  }
+
+  .folder-startup-arc--middle {
+    --arc-mask: transparent 50%, black 50% 71%, transparent 71%;
+    --arc-delay: 140ms;
+  }
+
+  .folder-startup-arc--outer {
+    --arc-mask: transparent 71%, black 71%;
+    --arc-delay: 280ms;
+  }
+
+  .folder-startup-logo::before {
+    content: '';
+    position: absolute;
+    inset: -32%;
+    background: radial-gradient(circle at 50% 47%, #318ef332, #318ef30d 48%, transparent 70%);
+    animation: folder-startup-glow-out var(--folder-startup-land-time) ease-out var(--folder-startup-orbit-time) forwards;
+  }
+
+  .folder-startup-logo::after {
+    animation: folder-startup-breathe var(--folder-startup-orbit-time) ease-in-out both;
+  }
+}
+
+@keyframes folder-startup-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes folder-startup-open {
+  from { --folder-startup-unfold: 0; }
+  to { --folder-startup-unfold: 1; }
+}
+
+@keyframes folder-startup-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes folder-startup-orbit {
+  from { transform: rotate(0turn); }
+  to { transform: rotate(1turn); }
+}
+
+@keyframes folder-startup-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  12% { opacity: .62; transform: scale(.88); }
+  58% { opacity: 1; transform: scale(1.22); }
+}
+
+@keyframes folder-startup-land {
+  to { opacity: var(--wallet-brand-opacity); transform: none; }
+}
+
+@keyframes folder-startup-glow-out {
+  to { opacity: 0; }
+}

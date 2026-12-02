@@ -1,0 +1,26 @@
+name: 功能建议 / 新 Provider 适配
+description: 提议新功能、新 AI 工具接入或体验改进
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题？
+      description: 描述使用场景与当前痛点。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案或数据源说明
+      description: 若是新增 AI 工具 / 额度来源适配，请提供官方文档链接或只读本地数据/接口结构说明（勿贴个人凭据或真实账单响应）。
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 契约核对
+      options:
+        - label: 该需求符合「只读外部工具配置、不修改原工具登录态」原则
+        - label: 已搜索现有 Issue 与文档（docs/query-channels.md）确认无重复提案

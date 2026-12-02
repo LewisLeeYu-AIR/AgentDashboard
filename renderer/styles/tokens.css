@@ -1,0 +1,190 @@
+﻿/* ==================================================================
+ * AgentDashboard 设计 token（v3.0 · 3D 仪表双主题）
+ *
+ * 结构：基础色板 + 语义变量，两层同名。
+ * 深色为默认；浅色由 theme-light.css 在 :root[data-theme="light"] 下同名覆盖。
+ * data-theme 由 public/boot.js 在首屏绘制前写入：无手动选择时跟随系统，
+ * 点击页头主题按钮后写入 localStorage，后续以手动选择为准。
+ *
+ * 规范见 docs/03-前端设计规范.md §2（色板）与 §12（切换机制）。
+ * 金属镜面（--bezel-* / --chrome-*）仅用于圆形仪表外圈；卡片与页面保持扁平。
+ * ================================================================== */
+
+:root {
+  /* ---------- 基础色板 · 深色 ---------- */
+  /* 页面与面板 */
+  --bg-void: #050D1C;
+  --page-grad-from: #0B1A34;
+  --page-grad-to: #050D1C;
+  --bg-panel: #0C1B30;
+  --bg-elevated: #112844;
+  --bg-inset: #050F1E;
+  --card-dark: #091526;
+  /* 表盘面（径向）：深蓝黑 */
+  --dial-face-1: #16243C;
+  --dial-face-2: #0A1424;
+  --dial-face-edge: #02060E;
+  /* 刻度与数字：白色 */
+  --tick-major: #F2F6FF;
+  --tick-minor: #91A8C9;
+  --numeral: #F2F6FF;
+  /* 镀铬环（镜面不锈钢，多段） */
+  --chrome-hi: #FFFFFF;
+  --chrome-mid: #DCE5EF;
+  --chrome-lo: #6E8299;
+  --bezel-hi: #FFFFFF;
+  --bezel-mid: #C8D6E5;
+  --bezel-lo: #46596F;
+  --bezel-dark: #0E1626;
+  --bezel-outer-hi: rgba(255, 255, 255, 0.9);
+  --bezel-inner-shadow: rgba(2, 8, 18, 0.92);
+  --bezel-specular: rgba(255, 255, 255, 0.95);
+  --bezel-light: rgba(255, 255, 255, 0.42);
+  --bezel-shade: rgba(0, 0, 0, 0.5);
+  --bezel-thickness: 8%;
+  --bezel-drop-shadow: rgba(0, 0, 0, 0.6);
+  --bezel-halo: rgba(0, 157, 255, 0.3);
+  /* 指针：双主题统一红色实体 */
+  --needle-red: #FF283B;
+  --needle-red-hi: #FF8A93;
+  --needle-red-lo: #A30D1C;
+  --needle-shadow: rgba(0, 0, 0, 0.5);
+  --needle: #FF283B;
+  --needle-tip: #FF8A93;
+  /* 状态 */
+  --danger: #FF283B;
+  --warn: #FFAA00;
+  --ok: #00D65A;
+  --silver: #DCE5EF;
+  --lamp-off: #12283F;
+  /* LCD：深蓝玻璃 + 蓝白发光数码 */
+  --lcd-bg: #06152E;
+  --lcd-fg: #CFEBFF;
+  --lcd-glow: rgba(0, 157, 255, 0.55);
+  --lcd-status: #FFAA00;
+  /* 文本 */
+  --text-primary: #F2F6FF;
+  --text-secondary: #91A8C9;
+  --text-tertiary: #8499B5;
+  /* 身份强调色（区分三个 agent，仅装饰，不承载语义） */
+  --accent-cyan: #00B8FF;
+  --accent-amber: #FFAA00;
+  --accent-blue: #009DFF;
+  --accent-violet: #B49AFF;
+  --accent-mint: #50E0B1;
+  --accent: #009DFF;
+  --neon: #00B8FF;
+
+  /* 品牌身份色：各 agent 卡片/仪表台按官网图标取色，深浅主题共用一组固定色 */
+  --brand-claude: #D97757;     /* Claude · 官方陶土橙 */
+  --brand-codex: #5B6EF5;      /* Codex · 官方蓝紫（#3941FF 与 #7A9DFF 之间） */
+  --brand-zcode: #0B0B0B;      /* Z Code · 近黑，取自其白底黑 Z 图标 */
+  --brand-workbuddy: #0AC89E;  /* WorkBuddy · 官方青绿 */
+  --brand-deepseek: #4D6BFE;   /* DeepSeek · 官方蓝 */
+  --brand-hermes: #0000F2;     /* Hermes Agent · 官网电光蓝 */
+  --brand-zcode-ink: #B8C0CC;  /* Z Code 详情页强调色：银灰，深浅主题可读；卡片仍为近黑 #0B0B0B */
+
+  /* ---------- 语义变量 · 深色 ---------- */
+  /* 进度弧：蓝色发光 */
+  --arc-normal: #009DFF;
+  --arc-warning: #FFAA00;
+  --arc-danger: #FF283B;
+  --arc-track: #10243E;
+  --arc-segment: rgba(5, 15, 30, 0.85);
+  --arc-glow: rgba(0, 157, 255, 0.55);
+  /* 边框与结构 */
+  --border-default: #1B3A5E;
+  --border-strong: #2E5C8C;
+  --border-code: #16304C;
+  --hover-bg: #112C4C;
+  /* 结构线（由弱到强四档） */
+  --line-soft: rgba(0, 157, 255, 0.09);
+  --line-mid: rgba(0, 157, 255, 0.16);
+  --line-strong: rgba(0, 157, 255, 0.3);
+  --line-bright: rgba(120, 200, 255, 0.6);
+  /* 高光 / 自检 / 阴影 */
+  --inset-hi: rgba(0, 157, 255, 0.06);
+  --selftest-bg: rgba(0, 157, 255, 0.07);
+  --shadow-pod: 0 18px 40px rgba(0, 0, 0, 0.45);
+  --glass-sheen: rgba(220, 240, 255, 0.06);
+  /* 卡片（轻量扁平，非金属） */
+  --card-radius: 20px;
+  --card-stroke: #1B3A5E;
+  --card-inner-glow: rgba(0, 157, 255, 0.07);
+  --card-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  --card-top-hi: rgba(255, 255, 255, 0.06);
+  /* 按钮：深蓝底 + 银蓝描边 + 轻微立体阴影 */
+  --btn-bg: #0C2240;
+  --btn-stroke: #3A6EA5;
+  --btn-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --btn-hover-glow: rgba(0, 157, 255, 0.45);
+  /* LCD */
+  --lcd-border: #1B4470;
+  --lcd-divider: #23507C;
+  --lcd-label: #8FB6D9;
+  --lcd-inset: rgba(0, 0, 0, 0.5);
+  /* 表盘结构 */
+  --dial-track: #10243E;
+  --dial-inner-ring: #2A4A6B;
+  --hub-1: #FFFFFF;
+  --hub-2: #DCE5EF;
+  --hub-3: #8FA6BC;
+  --hub-4: #3A4E64;
+  --hub-pin: #0A1830;
+  /* 面板与背景层次 */
+  --pod-grad-from: #0E2240;
+  --pod-grad-to: #0A1730;
+  --dashboard-glow: rgba(0, 90, 170, 0.22);
+  --grid-line: rgba(0, 157, 255, 0.035);
+  --usage-bg: rgba(6, 20, 40, 0.55);
+  /* 竖条量尺：蓝色液位 */
+  /* 状态浅色调（胶囊 / 横幅） */
+  --tint-ok-bg: rgba(0, 214, 90, 0.14);
+  --tint-ok-border: rgba(0, 214, 90, 0.5);
+  --tint-warn-bg: rgba(255, 170, 0, 0.13);
+  --tint-warn-border: rgba(255, 170, 0, 0.5);
+  --tint-danger-bg: rgba(255, 40, 59, 0.13);
+  --tint-danger-border: rgba(255, 40, 59, 0.5);
+  --tint-muted-bg: rgba(145, 168, 201, 0.1);
+  --tint-muted-border: rgba(145, 168, 201, 0.35);
+  /* 一周用量条形图 */
+  --usage-line: #009DFF;
+  --usage-hi: #5FC8FF;
+  --usage-track: rgba(0, 157, 255, 0.08);
+  /* 3D 状态图标渐变（两主题共用材质，仅投影随主题变化） */
+  --icon-green-hi: #8BFFC0;
+  --icon-green: #00D65A;
+  --icon-green-lo: #006B2C;
+  --icon-amber-hi: #FFE08A;
+  --icon-amber: #FFAA00;
+  --icon-amber-lo: #A85E00;
+  --icon-blue-hi: #8FDBFF;
+  --icon-blue: #009DFF;
+  --icon-blue-lo: #004A85;
+  --icon-face-hi: #FFFFFF;
+  --icon-face-lo: #D8E9F7;
+  --icon-shadow: rgba(0, 0, 0, 0.5);
+
+  /* 明暗主题共用字阶。等宽字用于计量主体标识，七段字用于 LCD 数字。 */
+  --font-ui: "Inter Variable", "Noto Sans SC Variable", "Inter", "Noto Sans SC", system-ui, "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  --font-num: var(--font-ui);
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", "Noto Sans SC Variable", ui-monospace, "Consolas", monospace;
+  --font-lcd: "DSEG7 Classic", var(--font-ui);
+  --type-page: clamp(20px, 1.55vw, 26px);
+  --type-section: clamp(16px, 1.2vw, 20px);
+  --type-body: 14px;
+  --type-caption: 12px;
+  --weight-heading: 600;
+  --reading-unit-scale: .72em;
+  --ease-mech: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-sweep: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-needle: 800ms;
+
+  color: var(--text-primary);
+  background: var(--bg-void);
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  color-scheme: dark;
+}

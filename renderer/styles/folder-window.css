@@ -1,0 +1,248 @@
+/* The folder back shares a row with the window controls and drag target. */
+:root.folder-window {
+  --folder-back: var(--bg-void);
+  --folder-titlebar-height: 80px;
+  --caption-size: 34px;
+  --caption-gap: 8px;
+  --caption-right: 16px;
+  --caption-space: calc(3 * var(--caption-size) + 3 * var(--caption-gap) + var(--caption-right));
+  --folder-titlebar-clearance: calc(var(--folder-titlebar-height) + 2px);
+  /* #root 的圆角裁切之外仍有一圈可见区域；填成与封面同色，
+     避免两个顶角分别透出桌面/后窗的不同颜色。 */
+  background: var(--folder-back);
+}
+html.folder-window[data-theme="light"] { --folder-back: #c3d3e4; }
+.folder-window #root {
+  height: 100dvh;
+  overflow: auto;
+  background: var(--folder-back);
+}
+.folder-window.is-agent-open #root { overflow: clip; }
+/* Match the native 14px window corners from the first frame. */
+.folder-window:not([data-folder-maximized]) #root {
+  border-radius: 14px;
+  clip-path: inset(0 round 14px);
+}
+.folder-window:is(.detail-window, .overview-window) {
+  --folder-titlebar-height: 60px;
+}
+.folder-caption {
+  position: fixed;
+  z-index: 115;
+  top: calc((var(--folder-titlebar-height) - var(--caption-size)) / 2);
+  right: var(--caption-right);
+  display: flex;
+  gap: var(--caption-gap);
+  -webkit-app-region: no-drag;
+}
+.folder-caption .icon-button {
+  width: var(--caption-size);
+  height: var(--caption-size);
+  padding: 0;
+  cursor: pointer;
+}
+.folder-caption svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.folder-resize {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+}
+[data-folder-maximized] .folder-resize { display: none; }
+.folder-resize > div {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-app-region: no-drag;
+}
+.folder-resize [data-edge=n] {
+  inset: 0 12px auto;
+  height: 4px;
+  cursor: ns-resize;
+}
+.folder-resize [data-edge=s] { inset: auto 12px 0; height: 5px; cursor: ns-resize; }
+.folder-resize [data-edge=w] { inset: 12px auto 12px 0; width: 5px; cursor: ew-resize; }
+.folder-resize [data-edge=e] { inset: 12px 0 12px auto; width: 5px; cursor: ew-resize; }
+.folder-resize [data-edge=nw], .folder-resize [data-edge=ne],
+.folder-resize [data-edge=sw], .folder-resize [data-edge=se] { width: 12px; height: 12px; }
+.folder-resize [data-edge=nw] { top: 0; left: 0; cursor: nwse-resize; }
+.folder-resize [data-edge=ne] { top: 0; right: 0; cursor: nesw-resize; }
+.folder-resize [data-edge=sw] { bottom: 0; left: 0; cursor: nesw-resize; }
+.folder-resize [data-edge=se] { bottom: 0; right: 0; cursor: nwse-resize; }
+.folder-window.is-settings-open body::after,
+.folder-window:has(.wallet-more) body::after {
+  content: "";
+  position: fixed;
+  z-index: 110;
+  inset: 4px var(--caption-space) auto 12px;
+  height: calc(var(--folder-titlebar-height) - 20px);
+  -webkit-app-region: drag;
+}
+.folder-window .wallet-page,
+.folder-window .wallet-page__main,
+.folder-window .wallet-deck {
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+}
+.folder-window .wallet-page { background: var(--folder-back); overflow: hidden; }
+.folder-window .wallet-deck {
+  border-radius: 0;
+}
+.folder-window .wallet-overview-header {
+  height: var(--folder-titlebar-height);
+  padding-inline-end: var(--caption-space);
+  -webkit-app-region: drag;
+}
+.folder-window .wallet-overview-header button { -webkit-app-region: no-drag; }
+.folder-window .wallet-page::before,
+.folder-window .wallet-page__hint,
+.folder-window .ambient-sheen { display: none; }
+.folder-window .wallet-deck.is-intro { animation: none; }
+.folder-window .wallet-page .status-banner {
+  position: absolute;
+  z-index: 2;
+  inset: auto 16px 76px;
+  margin: 0;
+  width: auto;
+  background: var(--folder-back);
+}
+.folder-window .wallet-page__body { position: relative; }
+.folder-window .wallet-page__main { gap: 0; }
+.folder-start {
+  --wallet-pitch: calc(var(--folder-titlebar-height) + 8px);
+  --folder-start-open-top: max(var(--wallet-pitch), 65%);
+  background: var(--folder-back);
+}
+.folder-start__cover {
+  position: absolute;
+  inset: var(--folder-start-open-top) 0 0;
+}
+/* 加载中：正在打开 agent 的图标作为居中大水印，铺在封面掀开后的空白区。
+   不拦截指针，避开顶栏与底部封面/页脚，因此状态文字始终清晰。 */
+.folder-start__watermark {
+  --mark-size: min(46dvh, 42vw, 420px);
+  --mark-accent: #7d8b99;
+  --wallet-relief-face: var(--mark-accent);
+  --wallet-relief-highlight: color-mix(in srgb, var(--mark-accent) 22%, white);
+  --wallet-relief-shadow: color-mix(in srgb, var(--mark-accent) 52%, #18243a);
+  position: absolute;
+  z-index: 0;
+  inset: var(--folder-titlebar-height) 0 calc(100% - var(--folder-start-open-top));
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.folder-start__watermark[data-agent-accent="claude"] { --mark-accent: var(--brand-claude); }
+.folder-start__watermark[data-agent-accent="codex"] { --mark-accent: var(--brand-codex); }
+.folder-start__watermark[data-agent-accent="zcode"] { --mark-accent: var(--brand-zcode-ink); }
+.folder-start__watermark[data-agent-accent="workbuddy"] { --mark-accent: var(--brand-workbuddy); }
+.folder-start__watermark[data-agent-accent="deepseek"] { --mark-accent: var(--brand-deepseek); }
+.folder-start__watermark[data-agent-accent="hermes"] { --mark-accent: var(--brand-hermes); }
+.folder-start__watermark > .agent-icon-relief {
+  width: var(--mark-size);
+  height: var(--mark-size);
+  opacity: .55;
+  filter: saturate(.6);
+}
+.folder-start__watermark .agent-icon-relief__face { fill-opacity: .5; }
+.folder-start__watermark .agent-icon-relief__highlight { fill-opacity: .34; }
+.folder-start__watermark .agent-icon-relief__shadow { fill-opacity: .22; }
+.folder-start__watermark-brand {
+  width: var(--mark-size);
+  height: var(--mark-size);
+  opacity: .38;
+  filter: saturate(.5);
+}
+.folder-start__status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--wallet-pack-ink);
+}
+.folder-start__status .refresh-button { flex: none; }
+.folder-window .connection-state { padding-top: var(--folder-titlebar-clearance); }
+.folder-window .settings-stage { --sw-stage-top: var(--folder-titlebar-clearance); }
+.folder-window .wallet-more { top: var(--folder-titlebar-clearance); }
+
+/* The detail header shares the caption row and scrolls with its frame. */
+.folder-window .agent-stage {
+  --detail-column-limit: 100%;
+  --detail-gutter: max(clamp(12px, 1.5vw, 24px), (100% - var(--detail-column-limit)) / 2);
+  background: var(--glass-fill-2);
+}
+.folder-window .agent-stage__frame {
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+.folder-window .agent-stage__board {
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+}
+/* Keep the scrollbar thumb inside the window's horizontal resize grip. */
+.detail-window:not([data-folder-maximized]) .agent-stage__frame { inset-inline-end: 5px; }
+.folder-window .agent-stage .agent-stage__content {
+  padding-inline: var(--detail-gutter);
+}
+.folder-window .dashboard--overview { padding-top: 0; }
+.folder-window .dashboard--overview > .dashboard-header {
+  margin: 0;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.folder-window .dashboard--overview > .dashboard-header::before { display: none; }
+.folder-window .dashboard--overview .brand__wordmark { overflow: hidden; text-overflow: ellipsis; }
+.folder-window :is(.agent-stage, .dashboard--overview) .dashboard-header {
+  height: var(--folder-titlebar-height);
+  padding-block: 0;
+  padding-inline-start: var(--detail-gutter, clamp(12px, 1.5vw, 24px));
+  padding-inline-end: var(--caption-space);
+  align-items: center;
+  flex-wrap: nowrap;
+  -webkit-app-region: drag;
+}
+.folder-window :is(.agent-stage, .dashboard--overview) .dashboard-toolbar {
+  flex-shrink: 0;
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+}
+.folder-window .agent-stage__back { -webkit-app-region: no-drag; }
+
+@media (max-width: 959px) {
+  .folder-window .agent-stage { --detail-column-limit: 476px; }
+}
+@media (min-width: 960px) and (max-width: 1279px) {
+  .folder-window .agent-stage { --detail-column-limit: 1160px; }
+  .folder-window .agent-detail__hero > .agent-pod { margin-inline-start: 0; }
+}
+@media (min-width: 1280px) {
+  .folder-window .agent-stage[data-agent-accent] .agent-stage__content .agent-pod {
+    box-shadow: none;
+  }
+  .folder-window .agent-pod__detail-instruments .agent-pod__status { padding-inline-start: 0; }
+  .folder-window .agent-pod__detail-instruments .lcd { margin-inline: 0; }
+}
+
+@media (max-width: 880px) {
+  .folder-window .agent-stage__subtitle { display: none; }
+  .folder-window .agent-stage .dashboard-header,
+  .folder-window .agent-stage .brand { gap: 8px; }
+}

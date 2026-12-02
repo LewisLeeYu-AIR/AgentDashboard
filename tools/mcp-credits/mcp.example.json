@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "credits": {
+      "command": ["node", "/absolute/path/to/AgentDashboard/tools/mcp-credits/server.mjs"],
+      "env": {
+        "WORKBUDDY_COOKIE": "${WORKBUDDY_COOKIE}",
+        "WORKBUDDY_TOKEN": "${WORKBUDDY_TOKEN}"
+      }
+    }
+  }
+}
