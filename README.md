@@ -65,7 +65,17 @@ npm run serve
 
 实际监听端口写入 `%APPDATA%/AgentDashboard/runtime.json`（可通过 `AGENTDASH_PORT` 覆盖，被占用时自动回退随机端口）。显示方式、启动方式、关闭偏好、阈值与 Token 统计周期均可在设置页修改。
 
-> **Electron 首次下载提示**：Electron 45 不在 `npm install` 阶段自动下载二进制；首次执行 `npm start` 或 `npm run shortcut` 时会自动调用 `install-electron` 按需下载（已下载后零耗时）。若处于代理或受限网络环境，可先设置 `ELECTRON_MIRROR`（或在 Node 24 下设置 `NODE_USE_ENV_PROXY=1`）后运行 `npm run install:electron`。
+> **Electron 首次下载提示**：Electron 45 不在 `npm install` 阶段自动下载二进制；首次执行 `npm start` 或 `npm run shortcut` 时会自动按需下载（已下载后只做本地校验，不再联网）。下载来自 GitHub Releases；开始下载与下载失败时终端都会给出提示，可任选一种方式设置后重试：
+>
+> ```powershell
+> # 1) 使用镜像（下载内容仍按 electron 包内置的 checksums.json 校验）
+> $env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
+>
+> # 2) 已配置 HTTP_PROXY / HTTPS_PROXY 代理时，让下载走代理
+> $env:ELECTRON_GET_USE_PROXY = "true"   # Node 22.21+ / 24 也可改设 NODE_USE_ENV_PROXY=1
+>
+> npm run install:electron
+> ```
 
 ### 纯模拟演示模式（不读取本机任何真实工具）
 

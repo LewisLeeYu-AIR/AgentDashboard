@@ -65,7 +65,17 @@ npm start
 npm run serve
 ```
 
-> **Note on Electron binary**: Electron 45 downloads its binary via `install-electron` rather than `npm install` postinstall. `npm start` and `npm run shortcut` run `install-electron` automatically when needed. Behind a proxy, set `ELECTRON_MIRROR` (or `NODE_USE_ENV_PROXY=1` on Node 24) before running `npm run install:electron`.
+> **Note on Electron binary**: Electron 45 downloads its binary via `install-electron` rather than `npm install` postinstall. `npm start` and `npm run shortcut` run it automatically when needed (once installed it only re-checks locally and makes no network request). The binary comes from GitHub Releases; a hint is printed when the download starts and again if it fails, and either option below can be set before retrying:
+>
+> ```powershell
+> # 1) Use a mirror (downloads are still verified against the checksums bundled in the electron package)
+> $env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
+>
+> # 2) Route the download through an existing HTTP_PROXY / HTTPS_PROXY proxy
+> $env:ELECTRON_GET_USE_PROXY = "true"   # or NODE_USE_ENV_PROXY=1 on Node 22.21+ / 24
+>
+> npm run install:electron
+> ```
 
 ### Try with Synthetic Demo Data (Zero Access to Local Accounts)
 
