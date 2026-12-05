@@ -111,7 +111,7 @@ class StdioSession implements McpSession {
     this.ready = this.request('initialize', {
       protocolVersion: PROTOCOL_VERSION,
       capabilities: {},
-      clientInfo: { name: 'agent-dashboard', version: '0.1.0' },
+      clientInfo: { name: 'agent-dashboard', version: '0.1.1' },
     }, timeoutMs).then((result) => {
       parseInitialize(result);
       this.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
@@ -246,7 +246,7 @@ class HttpSession implements McpSession {
   async listTools(): Promise<ToolDef[]> {
     parseInitialize(await this.rpc('initialize', {
       protocolVersion: PROTOCOL_VERSION, capabilities: {},
-      clientInfo: { name: 'agent-dashboard', version: '0.1.0' },
+      clientInfo: { name: 'agent-dashboard', version: '0.1.1' },
     }));
     await this.post({ jsonrpc: '2.0', method: 'notifications/initialized' }).catch(() => undefined);
     const result = await this.rpc('tools/list', {});

@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const PROTOCOL_VERSION = '2025-06-18';
-const SERVER_INFO = { name: 'agent-dashboard-credits', version: '0.1.0' };
+const SERVER_INFO = { name: 'agent-dashboard-credits', version: '0.1.1' };
 
 const WORKBUDDY_URL = (path) => `${(process.env.WORKBUDDY_BASE ?? 'https://www.workbuddy.cn').replace(/\/+$/, '')}${path}`;
 

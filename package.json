@@ -1,6 +1,6 @@
 {
   "name": "agent-dashboard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "本机 AI Coding Agent 额度与 Token 用量桌面仪表盘（支持 Claude Code / Codex / Z Code / WorkBuddy / Antigravity / DeepSeek Harness / Hermes 及自定义额度来源）",
   "private": true,
   "license": "MIT",

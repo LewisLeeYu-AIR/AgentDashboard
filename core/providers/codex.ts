@@ -428,7 +428,7 @@ export function readViaAppServer(signal?: AbortSignal): Promise<unknown> {
 
     void (async () => {
       const init = await call(1, 'initialize', {
-        clientInfo: { name: 'agent-dashboard', title: 'AgentDashboard', version: '0.1.0' },
+        clientInfo: { name: 'agent-dashboard', title: 'AgentDashboard', version: '0.1.1' },
       });
       if (!init || init.error) return finish(null);
       const limits = await call(2, 'account/rateLimits/read');

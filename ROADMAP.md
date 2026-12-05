@@ -19,6 +19,12 @@
 - Z Code 团队套餐 / Start Plan 与 Kimi 异常响应细节核对
 - 5 小时 / 24 小时长期驻留轮询稳定性观察
 
+## v0.1.1（补丁 · 首次下载体验）
+
+### 已完成
+- **Electron 首次下载提示**：二进制缺失时说明正在下载的内容与换镜像的方法；下载失败时给出中文原因及 `ELECTRON_MIRROR` / `ELECTRON_GET_USE_PROXY` 两种设置方式，依赖未安装时提示先执行 `npm install`。
+- **README 下载与代理说明**：中英文补充实测可用的镜像示例，并标明各开关适用的 Node 版本。
+
 ## v0.2.0 规划方向
 
 - **Windows 预打包安装包与 GitHub Releases**：引入打包流水线（免安装便携包 / 安装程序），并完善原生依赖 `@napi-rs/keyring` 打包验证。
