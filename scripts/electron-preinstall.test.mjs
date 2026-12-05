@@ -26,27 +26,32 @@ function fakePackage(name, installed) {
 }
 
 describe('scripts/electron-preinstall.mjs', () => {
-  it('安装脚本指向 electron 包内的 install.js，且当前检出中真实存在', () => {
+  it('安装脚本指向 electron 包内的 install.js，且依赖安装后真实存在', () => {
     const script = electronInstallScript(root);
     expect(script).toBe(join(root, 'node_modules', 'electron', 'install.js'));
     // electron 若调整包内布局，这里先失败，提醒同步更新包装脚本
     expect(existsSync(script)).toBe(true);
-    expect(isElectronInstalled(script)).toBe(true);
+  });
+
+  it('isElectronInstalled 只看 install.js 用来判断已安装的两个文件', () => {
+    expect(isElectronInstalled(fakePackage('has-binary', true))).toBe(true);
+    expect(isElectronInstalled(fakePackage('no-binary', false))).toBe(false);
   });
 
   it('已安装时静默退出 0，不输出任何提示', () => {
     const log = vi.fn();
-    expect(ensureElectron(fakePackage('ok', true), () => ({ status: 0 }), log)).toBe(0);
+    expect(ensureElectron(fakePackage('ok', true), () => ({ status: 0 }), log, {})).toBe(0);
     expect(log).not.toHaveBeenCalled();
   });
 
   it('首次下载成功时只输出下载说明：来源与镜像用法', () => {
     const log = vi.fn();
-    expect(ensureElectron(fakePackage('fresh', false), () => ({ status: 0 }), log)).toBe(0);
-    expect(log.mock.calls).toEqual([[downloadNotice()]]);
-    expect(downloadNotice()).toContain('GitHub Releases');
-    expect(downloadNotice()).toContain('Ctrl+C');
-    expect(downloadNotice()).toContain('ELECTRON_MIRROR');
+    expect(ensureElectron(fakePackage('fresh', false), () => ({ status: 0 }), log, {})).toBe(0);
+    const notice = downloadNotice({});
+    expect(log.mock.calls).toEqual([[notice]]);
+    expect(notice).toContain('GitHub Releases');
+    expect(notice).toContain('Ctrl+C');
+    expect(notice).toContain('ELECTRON_MIRROR');
   });
 
   it('已设置 ELECTRON_MIRROR 时，下载说明写明来自镜像，且不再重复提示镜像用法', () => {
